@@ -1,54 +1,17 @@
-#!/usr/bin/env bash
-# @name: Docker in a container
-# @description: Install Docker (and optionally sshd with your key) inside a Proxmox LXC container
-# @kind: actions
-# @guests: ct
-# @flags: [--action status|install|ssh] [--vmid ID] [--ssh-key FILE] [--host HOST [--port N] [--user U] | --ssh-alias NAME] [--yes]
-# @asks: status=vmid; install=vmid; ssh=vmid ssh-key
-# @results: vmid, guest, docker, address, ssh-user
-# @tags: proxmox, pve, lxc, container, ct, docker, compose, install, ssh
-#
-# Works inside the container through the Proxmox host (pct exec), so the
-# container needs no ssh server of its own.
-#
-# Actions:
-#   status    the container's OS, Docker and Compose versions, whether the
-#             daemon runs, sshd, its address and LXC features (read-only;
-#             the default)
-#   install   install Docker and Compose from the distribution's packages
-#             (Alpine: docker docker-cli-compose; Debian: docker.io
-#             docker-compose; Ubuntu: docker.io docker-compose-v2; Fedora:
-#             moby-engine docker-compose) and start it at boot. Docker in
-#             LXC needs the nesting feature (and keyctl when unprivileged):
-#             when they're missing the plan sets them, and restarts a
-#             running container so they apply
-#   ssh       install an ssh server and authorize your public key for root,
-#             so h9g (and a chain's next step) can reach it as a
-#             host: --ssh-key FILE [~/.ssh/id_ed25519.pub, id_ecdsa.pub or
-#             id_rsa.pub, the first that exists]
-#
-# A stopped container is started first, after asking. Every change shows its
-# commands and asks; unattended runs need --vmid and --yes. Afterwards it
-# reports `result` rows (vmid, guest, docker, address) for chains
-# (docs/STANDARD.md §7.9).
-
-set -euo pipefail
-LIB=${HOMELAB_LIB:-$(cd "$(dirname "$0")/../.." && pwd)/lib}
-# shellcheck source=../../lib/common.sh
+# shellcheck shell=bash
+# shellcheck disable=SC2034  # its variables are read by the actions
+# What the ct-docker actions share: lib/, the flags (each action takes those its
+# @flags lists: flag_ok), the checks, and the target. Sourced by every action
+# after it sets ACTION.
+LIB=${HOMELAB_LIB:-$(cd "$(dirname "$0")/../../.." && pwd)/lib}
+# shellcheck source=../../../lib/common.sh
 source "$LIB/common.sh"
 
-# shellcheck disable=SC2034  # read by action_menu (lib/common.sh)
-ACTIONS=(
-  "status|Docker status in a container (read-only)"
-  "install|Install Docker in a container"
-  "ssh|Install sshd and authorize your key"
-)
-
-ACTION='' VMID='' SSH_KEY=''
+ACTION=${ACTION:-} VMID='' SSH_KEY=''
 # shellcheck disable=SC2034  # TARGET_* are read by choose_ssh_target
 while [ $# -gt 0 ]; do
+  flag_ok "$1" || usage_error "unknown argument: $1 (try --help)"
   case "$1" in
-    --action) need_value "$@"; shift; ACTION=$1 ;;
     --vmid) need_value "$@"; shift; VMID=$1 ;;
     --ssh-key) need_value "$@"; shift; SSH_KEY=$1 ;;
     --host) need_value "$@"; shift; TARGET_HOST=$1 ;;
@@ -58,11 +21,10 @@ while [ $# -gt 0 ]; do
     --yes|-y) export HOMELAB_ASSUME_YES=1 ;;
     -h|--help) show_help "$0"; exit 0 ;;
     -*) usage_error "unknown argument: $1 (try --help)" ;;
-    *) [ -z "$ACTION" ] || usage_error "unexpected word: $1 (try --help)"; ACTION=$1 ;;
+    *) usage_error "unexpected word: $1 (try --help)" ;;
   esac
   shift
 done
-action_check "$ACTION"
 [[ -z $VMID || $VMID =~ ^[1-9][0-9]{2,8}$ ]] || usage_error "--vmid must be a container id (a number from 100 up): $VMID"
 if [ -z "$VMID" ] && ! is_interactive; then usage_error "which container? Pass --vmid ID"; fi
 
@@ -227,94 +189,3 @@ features_for_docker() {
 
 # ------------------------------------------------------------------ actions
 
-action_status() {
-  ct_state
-  step "Docker in $WHAT on ${SSH_DEST}"
-  info "status: $CT_STATUS"
-  info "unprivileged: $([ "$CT_UNPRIV" = 1 ] && echo yes || echo no)   features: ${CT_FEATURES:-(none)}"
-  if [ "$CT_STATUS" != running ]; then info "(start it to look inside: h9g <host> ct/$VMID start)"; return 0; fi
-  probe
-  info "os: $OS_ID $OS_VERSION"
-  info "docker: ${DOCKER:-not installed}"
-  info "compose: ${COMPOSE:-not installed}"
-  info "daemon: $([ "$SERVICE" = running ] && echo running || echo 'not running')"
-  info "sshd: $SSHD"
-  info "address: ${ADDRESS:-(none)}"
-  report_results
-}
-
-action_install() {
-  local want cmds=() reboot=0 c
-  ct_state
-  want=$(features_for_docker "$CT_FEATURES" "$CT_UNPRIV")
-  [[ $want =~ ^[a-z]+=[A-Za-z0-9\;]+(,[a-z]+=[A-Za-z0-9\;]+)*$ ]] || die "can't read $WHAT's features: $CT_FEATURES"
-  if [ "$CT_STATUS" != running ] && [ "$want" != "$CT_FEATURES" ]; then
-    ensure_running "pct set $VMID --features $want"     # set before the start: no restart needed
-    CT_FEATURES=$want
-  fi
-  ensure_running
-  probe
-  case "$OS_ID" in
-    alpine) cmds=("apk add --no-cache docker docker-cli-compose" "rc-update add docker default" "rc-service docker start") ;;
-    debian) cmds=("apt-get update" "DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose" "systemctl enable --now docker") ;;
-    ubuntu) cmds=("apt-get update" "DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2" "systemctl enable --now docker") ;;
-    fedora) cmds=("dnf install -y moby-engine docker-compose" "systemctl enable --now docker") ;;
-    *) die "$WHAT runs '${OS_ID:-unknown}': install supports alpine, debian, ubuntu and fedora" ;;
-  esac
-  if [ "$want" = "$CT_FEATURES" ] && [ -n "$DOCKER" ] && [ "$SERVICE" = running ]; then
-    ok "Docker is already installed and running in $WHAT ($DOCKER): nothing to change"
-    report_results; return 0
-  fi
-
-  step "Install Docker in $WHAT ($OS_ID $OS_VERSION) on ${SSH_DEST}"
-  info "It will run:"
-  if [ "$want" != "$CT_FEATURES" ]; then
-    info "  pct set $VMID --features $want"
-    reboot=1
-    info "  pct reboot $VMID          (features apply on a restart)"
-  fi
-  info "  inside container $VMID:"
-  for c in "${cmds[@]}"; do info "    $c"; done
-  confirm "Install Docker in $WHAT?" || { info "Nothing changed (unattended runs need --yes)."; exit 1; }
-
-  if [ "$reboot" = 1 ]; then
-    ssh_run "pct set $VMID --features $want" || die "pct set failed: nothing else was changed"
-    ssh_run "pct reboot $VMID" || die "the features are set but $WHAT didn't restart (h9g <host> ct/$VMID reboot)"
-    wait_for_ct
-  fi
-  inside install "${cmds[@]}" || die "the install failed in $WHAT (above)"
-  probe
-  [ -n "$DOCKER" ] || die "docker isn't there after the install"
-  if [ "$SERVICE" = running ]; then ok "Docker is running in $WHAT: $DOCKER${COMPOSE:+, compose $COMPOSE}"
-  else warn "Docker is installed in $WHAT but the daemon doesn't answer yet ($DOCKER)"; fi
-  report_results
-}
-
-action_ssh() {
-  ct_state
-  ensure_running
-  probe
-  local cmds=() k c
-  case "$OS_ID" in
-    alpine) cmds=("apk add --no-cache openssh" "rc-update add sshd default" "rc-service sshd start") ;;
-    debian|ubuntu) cmds=("apt-get update" "DEBIAN_FRONTEND=noninteractive apt-get install -y openssh-server" "systemctl enable --now ssh") ;;
-    fedora) cmds=("dnf install -y openssh-server" "systemctl enable --now sshd") ;;
-    *) die "$WHAT runs '${OS_ID:-unknown}': ssh supports alpine, debian, ubuntu and fedora" ;;
-  esac
-  [ "$SSHD" = no ] || cmds=()
-  cmds+=("mkdir -p /root/.ssh" "chmod 700 /root/.ssh" "touch /root/.ssh/authorized_keys")
-  for k in "${KEYS[@]}"; do cmds+=("grep -qxF '$k' /root/.ssh/authorized_keys || echo '$k' >> /root/.ssh/authorized_keys"); done
-  cmds+=("chmod 600 /root/.ssh/authorized_keys")
-
-  step "ssh access to $WHAT for the key(s) in $SSH_KEY"
-  info "It will run, inside container $VMID:"
-  for c in "${cmds[@]}"; do info "  $c"; done
-  confirm "Set up ssh in $WHAT?" || { info "Nothing changed (unattended runs need --yes)."; exit 1; }
-  inside ssh "${cmds[@]}" || die "the ssh setup failed in $WHAT (above)"
-  probe
-  ok "root can log in to $WHAT with that key${ADDRESS:+: ssh root@$ADDRESS}"
-  result ssh-user root
-  report_results
-}
-
-action_menu "$ACTION" status

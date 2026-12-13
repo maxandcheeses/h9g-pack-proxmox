@@ -1,0 +1,12 @@
+# @name: Proxmox guest verbs
+# @description: Start, stop, restart, describe, edit a VM or container on a Proxmox VE host
+# @kind: guests
+# @hidden: true
+# @default: describe
+# @tags: proxmox, pve, vm, container, lxc, qemu, start, stop, restart, reboot, power
+#
+# One playbook per guest verb. Hidden from help and the live view's p: the
+# guest verbs (`h9g <host> vm/101 shutdown`) and the live view run them. Each
+# takes the guest as --vmid ID (else it asks), and --kind ct|vm only offers
+# (and only accepts) containers or VMs. Changes confirm first; unattended
+# runs need --vmid and --yes.

@@ -1,0 +1,54 @@
+# @name: Create a container
+# @description: Create an LXC container on a Proxmox VE host (the newest Alpine by default)
+# @kind: create
+# @default: templates
+# @tags: proxmox, pve, lxc, container, ct, alpine, create, deploy, new
+#
+# Creates an LXC container (docs/STANDARD.md §7.6). Every field is asked,
+# offering a default from settings; every question has a flag, so it also
+# runs unattended. Templates, storages and bridges come from the host.
+#
+# Actions:
+#   templates   what a new container can use: the next free id, downloaded
+#               templates, Alpine templates to download, storages, bridges
+#               (read-only; the default)
+#   ct          create a container: shows the exact pveam/pct commands, then
+#               asks before running them
+#
+#   h9g pve create ct                      ask everything
+#   h9g pve create ct --hostname dns --yes the newest Alpine, defaults
+#
+# Fields (default in brackets; PVE_CT_* settings change them, and a host's own
+# <PREFIX>_CT_* settings win for that host):
+#   --template T          alpine = the newest Alpine in the host's template
+#                         index (downloaded first if needed) [PVE_CT_TEMPLATE,
+#                         alpine]; or a downloaded volume (local:vztmpl/...),
+#                         or a name from `pveam available` (downloaded first)
+#   --template-storage S  where a template is downloaded to
+#                         [PVE_CT_TEMPLATE_STORAGE, else local]
+#   --vmid ID             [the next free id]
+#   --hostname NAME       [alpine-<id> for Alpine, ct-<id> otherwise]
+#   --storage S           the root disk's storage [PVE_CT_STORAGE, else
+#                         local-lvm, local-zfs or the first one]
+#   --disk GB             root disk size [PVE_CT_DISK, 4]
+#   --cores N, --memory MIB, --swap MIB   [PVE_CT_CORES 1, PVE_CT_MEMORY 512,
+#                         PVE_CT_SWAP 512]
+#   --bridge BR           [PVE_CT_BRIDGE, vmbr0]
+#   --vlan TAG            1-4094; empty for none [PVE_CT_VLAN]
+#   --ip ADDRESS          dhcp, or an IPv4 address with its prefix
+#                         (198.51.100.50/24) [dhcp]
+#   --gateway IP          with a static --ip only
+#   --unprivileged yes|no [yes]
+#   --features SPEC       Proxmox's features string, empty for none
+#                         [nesting=1]
+#   --onboot yes|no       start with the host [no]
+#   --start yes|no        start it once created [yes]
+#
+# No root password is set: get in with `h9g <host> ct/<id> shell`
+# (pct enter). The Alpine template has no ssh server.
+#
+# --list prints the templates --template takes, as tab-separated
+# `template<TAB>name` rows (read-only). Once created it reports `result`
+# rows (vmid, guest, hostname, address) for chains (STANDARD.md §7.9). Unattended runs need --yes; without
+# it the plan is shown and nothing is changed. Creating VMs (create vm) is
+# not built yet.
