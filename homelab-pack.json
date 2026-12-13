@@ -9,6 +9,7 @@
     "TARGET_USER",
     "TARGET_ALIAS",
     "TARGET_KEY",
+    "TARGET_PLATFORM",
     "PVE_HOST",
     "PVE_SSH_PORT",
     "PVE_SSH_USER",
