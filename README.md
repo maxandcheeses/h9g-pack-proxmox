@@ -3,7 +3,7 @@
 An h9g playbook pack: Proxmox VE: debug, guests (the guest verbs and the live view's guest keys), create a container, Docker in a container.
 
 Its playbooks are on the `proxmox` page, so they are commands on Proxmox hosts
-(`h9g <host> <command>`) and rows in the live view's playbooks (`p`).
+(`h9g <host> <command>`) and rows in the live view's action menu (`a`).
 
 - `create`
 - `ct-docker`
