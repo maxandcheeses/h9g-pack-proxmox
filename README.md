@@ -18,7 +18,9 @@ Its playbooks are on the `proxmox` page, so they are commands on Proxmox hosts
   logs, shell, edit (pct/qm set and resize) and edit the config file (raw),
   each with a plan first. A running container is a context (`enter`: `pct
   exec`; a `docker` probe), so the docker pack's playbooks run inside one with
-  Docker (`h9g <host> ct/ID compose list`). Its code is in `lib/pve.sh`, and edit plans in
+  Docker (`h9g <host> ct/ID compose list`); a running VM is entered over ssh
+  (its addresses from the guest agent, or a linked ssh config entry or an h9g
+  host). Its code is in `lib/pve.sh`, and edit plans in
   `lib/pveedit.py` (built on h9g's `lib/edit.py`).
 
 ## Installing

@@ -18,12 +18,16 @@ require_cmd ssh
 choose_ssh_target "Proxmox host" "${PVE_HOST:-}" "${PVE_SSH_PORT:-22}" "${PVE_SSH_USER:-root}"
 
 # pve_list_script -> a remote sh script: a `host NAME` line, then a row per
-# guest: KIND ID STATUS NAME HOST CPU MEM MAXMEM UPTIME INFO (the cluster's,
-# from pvesh when it has perl; else this host's from qm/pct list).
+# guest: KIND ID STATUS NAME HOST CPU MEM MAXMEM UPTIME INFO ADDRESSES (the
+# cluster's, from pvesh when it has perl; else this host's from qm/pct list).
+# ADDRESSES: a running VM's IPv4 addresses on this host, from its guest agent
+# (3 seconds at most each; none without the agent).
 pve_list_script() {
   cat <<'REMOTE'
 h=$(hostname)
 printf 'host\t%s\n' "$h"
+t=''; ! command -v timeout >/dev/null 2>&1 || t='timeout 3'
+rows() {
 if command -v pvesh >/dev/null 2>&1 && command -v perl >/dev/null 2>&1; then
   out=$(pvesh get /cluster/resources --type vm --output-format json 2>/dev/null | perl -MJSON::PP -e '
     local $/; my $d = decode_json(<STDIN>);
@@ -34,10 +38,26 @@ if command -v pvesh >/dev/null 2>&1 && command -v perl >/dev/null 2>&1; then
                $r->{maxmem} // 0, $r->{uptime} // 0, $r->{tags} // "");
       s/[\t\r\n]/ /g for @f;
       print join("\t", "row", @f), "\n";
-    }') && { [ -n "$out" ] && printf '%s\n' "$out"; exit 0; }
+    }') && [ -n "$out" ] && { printf '%s\n' "$out"; return 0; }
 fi
 qm list 2>/dev/null | awk -v h="$h" 'NR > 1 { printf "row\tvm\t%s\t%s\t%s\t%s\t\t\t\t\t\n", $1, $3, $2, h }'
 pct list 2>/dev/null | awk -v h="$h" 'NR > 1 { printf "row\tct\t%s\t%s\t%s\t%s\t\t\t\t\t\n", $1, $2, $NF, h }'
+}
+rows | awk -F'\t' -v OFS='\t' -v h="$h" -v t="$t" '
+  $1 == "row" {
+    a = ""
+    if ($2 == "vm" && $4 == "running" && $6 == h && $3 ~ /^[0-9]+$/) {
+      buf = ""; cmd = t " qm guest cmd " $3 " network-get-interfaces 2>/dev/null"
+      while ((cmd | getline line) > 0) buf = buf line
+      close(cmd)
+      while (match(buf, /"ip-address" *: *"[0-9.]+"/)) {
+        s = substr(buf, RSTART, RLENGTH); buf = substr(buf, RSTART + RLENGTH)
+        sub(/.*: *"/, "", s); sub(/"$/, "", s)
+        if (s !~ /^127\./) a = a (a == "" ? "" : ",") s
+      }
+    }
+    print $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, a
+  }'
 REMOTE
 }
 

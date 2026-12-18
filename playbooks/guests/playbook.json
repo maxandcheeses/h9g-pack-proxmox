@@ -43,7 +43,8 @@
       "id": "ID",
       "describe": "info",
       "enter": {"ct": {"exec": ["pct", "exec", "{ID}", "--"], "is": ["linux"], "when": {"STATUS": "running"},
-                       "open": "container"}},
+                       "open": "container"},
+                "vm": {"ssh": "{ADDRESSES}", "is": ["linux"], "when": {"STATUS": "running"}, "open": "container"}},
       "probe": {"docker": {"run": "command -v docker >/dev/null 2>&1", "when": {"STATUS": "running"}}},
       "columns": [
         "KIND",
@@ -55,7 +56,7 @@
         "MEM",
         "MAXMEM",
         "UPTIME",
-        "INFO"
+        "INFO", "ADDRESSES"
       ]
     }
   },
