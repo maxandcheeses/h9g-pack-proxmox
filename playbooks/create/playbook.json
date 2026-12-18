@@ -1,0 +1,73 @@
+{
+  "$schema": "https://h9g.dev/schema/playbook-v3.json",
+  "name": "create",
+  "description": "Create an LXC container on a Proxmox VE host (the newest Alpine by default), or one with Docker",
+  "for": ["proxmox"],
+  "kind": "create",
+  "tags": ["proxmox", "pve", "lxc", "container", "ct", "alpine", "create", "deploy", "new", "docker"],
+  "settings": ["PVE_HOST", "PVE_SSH_PORT", "PVE_SSH_USER"],
+  "mounts": ["ssh"],
+  "default": "templates",
+  "order": 20,
+  "actions": {
+    "templates": {
+      "run": "templates.sh",
+      "label": "What a new container can use",
+      "order": 10,
+      "description": "The next free id, downloaded templates, Alpine templates to download, storages and bridges"
+    },
+    "ct": {
+      "run": "ct.sh",
+      "label": "Create a container",
+      "order": 20,
+      "changes": true,
+      "description": "Create a container: the plan shows the exact pveam/pct commands. Empty fields take their defaults (PVE_CT_* settings; a host's own <PREFIX>_CT_* win). No root password is set: get in with its shell",
+      "settings": ["PVE_CT_BRIDGE", "PVE_CT_CORES", "PVE_CT_DISK", "PVE_CT_MEMORY", "PVE_CT_STORAGE", "PVE_CT_SWAP",
+                   "PVE_CT_TEMPLATE", "PVE_CT_TEMPLATE_STORAGE", "PVE_CT_VLAN"],
+      "results": ["vmid", "guest", "hostname", "address"],
+      "inputs": [
+        {"name": "template", "type": "text", "pattern": "[A-Za-z0-9][A-Za-z0-9_.-]*(:vztmpl/[A-Za-z0-9][A-Za-z0-9_.+-]*)?",
+         "help": "alpine (the newest Alpine, downloaded first if needed), a downloaded volume (local:vztmpl/...) or a name from the index [PVE_CT_TEMPLATE, else alpine]"},
+        {"name": "vmid", "type": "int", "min": 100, "max": 999999999, "help": "its id [the next free one]"},
+        {"name": "hostname", "type": "text", "pattern": "[A-Za-z0-9]([A-Za-z0-9.-]{0,61}[A-Za-z0-9])?",
+         "help": "[alpine-<id> for Alpine, ct-<id> otherwise]"},
+        {"name": "storage", "type": "name", "help": "the root disk's storage [PVE_CT_STORAGE, else local-lvm, local-zfs or the first]"},
+        {"name": "disk", "type": "int", "min": 1, "max": 99999, "label": "Disk (GB)", "help": "[PVE_CT_DISK, else 4]"},
+        {"name": "cores", "type": "int", "min": 1, "max": 999, "help": "[PVE_CT_CORES, else 1]"},
+        {"name": "memory", "type": "int", "min": 16, "max": 9999999, "label": "Memory (MiB)", "help": "[PVE_CT_MEMORY, else 512]"},
+        {"name": "swap", "type": "int", "min": 0, "max": 9999999, "label": "Swap (MiB)", "help": "[PVE_CT_SWAP, else 512]"},
+        {"name": "bridge", "type": "name", "help": "[PVE_CT_BRIDGE, else vmbr0]"},
+        {"name": "vlan", "type": "int", "min": 1, "max": 4094, "help": "a VLAN tag; given empty: none [PVE_CT_VLAN]"},
+        {"name": "ip", "type": "text", "pattern": "dhcp|[0-9]{1,3}(\\.[0-9]{1,3}){3}/[0-9]{1,2}", "label": "IPv4",
+         "help": "dhcp, or an address with its prefix (198.51.100.50/24) [dhcp]"},
+        {"name": "gateway", "type": "ip", "help": "with a static address only"},
+        {"name": "unprivileged", "type": "bool", "default": true},
+        {"name": "features", "type": "text", "pattern": "[a-z]+=[A-Za-z0-9;]+(,[a-z]+=[A-Za-z0-9;]+)*",
+         "help": "Proxmox's features string; given empty: none [nesting=1 when unprivileged]"},
+        {"name": "onboot", "type": "bool", "default": false, "label": "Start with the host"},
+        {"name": "start", "type": "bool", "default": true, "label": "Start it once created"},
+        {"name": "template-storage", "type": "name", "help": "where a template is downloaded to [PVE_CT_TEMPLATE_STORAGE, else local]"}
+      ]
+    },
+    "docker": {
+      "label": "New Docker container",
+      "order": 30,
+      "changes": true,
+      "description": "A new Alpine container with Docker and Compose, and ssh for your key: create (nesting and keyctl on), install Docker, set up ssh, show its status",
+      "inputs": [
+        {"name": "hostname", "type": "text", "pattern": "[A-Za-z0-9]([A-Za-z0-9.-]{0,61}[A-Za-z0-9])?", "required": true},
+        {"name": "ip", "type": "text", "pattern": "dhcp|[0-9]{1,3}(\\.[0-9]{1,3}){3}/[0-9]{1,2}", "label": "IPv4",
+         "default": "dhcp", "help": "dhcp, or an address with its prefix (198.51.100.50/24)"},
+        {"name": "gateway", "type": "text", "pattern": "([0-9]{1,3}(\\.[0-9]{1,3}){3})?", "default": "",
+         "help": "with a static address only"}
+      ],
+      "recipe": [
+        {"action": "ct", "with": {"hostname": "{hostname}", "ip": "{ip}", "gateway": "{gateway}",
+                                  "features": "nesting=1,keyctl=1", "start": true}},
+        {"action": "ct-docker/install", "guest": "{vmid}"},
+        {"action": "ct-docker/ssh", "guest": "{vmid}"},
+        {"action": "ct-docker/status", "guest": "{vmid}"}
+      ]
+    }
+  }
+}

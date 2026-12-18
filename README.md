@@ -5,8 +5,13 @@ An h9g playbook pack: Proxmox VE: debug, guests (the guest verbs and the live vi
 Its playbooks are on the `proxmox` page, so they are commands on Proxmox hosts
 (`h9g <host> <command>`) and rows in the live view's action menu (`a`).
 
-- `create`
-- `ct-docker`
+- `create` (v3): `templates` (what a new container can use; the default),
+  `ct` (a new container, the newest Alpine by default; every field an
+  input, defaults from `PVE_CT_*`), and `docker`: a recipe that creates a
+  container, installs Docker, sets up ssh for your key and shows its status.
+- `ct-docker` (v3, for containers: `h9g <host> ct/ID ct-docker ...` and a
+  container's action menu): `status`, `install` (Docker and Compose; sets
+  nesting/keyctl), `ssh` (sshd and your public key for root).
 - `debug`
 - `guests` (v3, hidden): its containers and VMs are its guests (`ct/ID`,
   `vm/ID`, or a bare VMID): start, shut down, stop, restart, reset, describe,

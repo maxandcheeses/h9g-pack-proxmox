@@ -1,75 +1,41 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034  # its variables are read by the actions
-# What the ct-docker actions share: lib/, the flags (each action takes those its
-# @flags lists: flag_ok), the checks, and the target. Sourced by every action
-# after it sets ACTION.
+# What the ct-docker actions share: lib/, the container (H9G_GUEST: this
+# playbook runs for a container, `for: guest:ct`), the connection to its
+# Proxmox host, and reading its state from the host and from inside (pct
+# exec: the container needs no ssh server of its own).
 LIB=${HOMELAB_LIB:-$(cd "$(dirname "$0")/../../.." && pwd)/lib}
-# shellcheck source=../../../lib/common.sh
+# shellcheck source=/dev/null
 source "$LIB/common.sh"
+# shellcheck source=/dev/null
+source "$LIB/h9g.sh"
 
-ACTION=${ACTION:-} VMID='' SSH_KEY=''
-# shellcheck disable=SC2034  # TARGET_* are read by choose_ssh_target
-while [ $# -gt 0 ]; do
-  flag_ok "$1" || usage_error "unknown argument: $1 (try --help)"
-  case "$1" in
-    --vmid) need_value "$@"; shift; VMID=$1 ;;
-    --ssh-key) need_value "$@"; shift; SSH_KEY=$1 ;;
-    --host) need_value "$@"; shift; TARGET_HOST=$1 ;;
-    --port) need_value "$@"; shift; TARGET_PORT=$1 ;;
-    --user) need_value "$@"; shift; TARGET_USER=$1 ;;
-    --ssh-alias) need_value "$@"; shift; TARGET_ALIAS=$1 ;;
-    --yes|-y) export HOMELAB_ASSUME_YES=1 ;;
-    -h|--help) show_help "$0"; exit 0 ;;
-    -*) usage_error "unknown argument: $1 (try --help)" ;;
-    *) usage_error "unexpected word: $1 (try --help)" ;;
-  esac
-  shift
-done
-[[ -z $VMID || $VMID =~ ^[1-9][0-9]{2,8}$ ]] || usage_error "--vmid must be a container id (a number from 100 up): $VMID"
-if [ -z "$VMID" ] && ! is_interactive; then usage_error "which container? Pass --vmid ID"; fi
+VMID=${H9G_GUEST:-}
+[[ $VMID =~ ^[1-9][0-9]{2,8}$ ]] || h9g_refuse "which container? It runs for one: h9g <host> ct/ID ct-docker ... (got '${VMID}')"
 
 # The public key(s) for the ssh action, checked before anything connects:
 # type, base64 and a plain comment, so a key can't carry shell syntax.
-KEYS=()
+KEYS=() SSH_KEY=${H9G_IN_SSH_KEY:-}
 load_keys() {
   local f=$SSH_KEY line
   if [ -z "$f" ]; then
     for f in "$HOME/.ssh/id_ed25519.pub" "$HOME/.ssh/id_ecdsa.pub" "$HOME/.ssh/id_rsa.pub" ''; do [ -z "$f" ] || [ ! -f "$f" ] || break; done
-    [ -n "$f" ] || usage_error "no public key in ~/.ssh (id_ed25519.pub, id_ecdsa.pub, id_rsa.pub): pass --ssh-key FILE"
+    [ -n "$f" ] || h9g_refuse "no public key in ~/.ssh (id_ed25519.pub, id_ecdsa.pub, id_rsa.pub): give --ssh-key FILE"
   fi
-  [ -f "$f" ] || usage_error "--ssh-key: no such file: $f"
+  [ -f "$f" ] || h9g_refuse "--ssh-key: no such file: $f"
   while IFS= read -r line || [ -n "$line" ]; do
     [ -n "$line" ] || continue
     [[ $line =~ ^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com)\ [A-Za-z0-9+/]+=*(\ [A-Za-z0-9@._+-]+)?$ ]] \
-      || usage_error "--ssh-key: $f has a line that isn't a public key (type, key, and a comment of letters, digits and @._+-)"
+      || h9g_refuse "--ssh-key: $f has a line that isn't a public key (type, key, and a comment of letters, digits and @._+-)"
     KEYS+=("$line")
   done <"$f"
-  [ ${#KEYS[@]} -gt 0 ] || usage_error "--ssh-key: $f is empty"
+  [ ${#KEYS[@]} -gt 0 ] || h9g_refuse "--ssh-key: $f is empty"
   SSH_KEY=$f
 }
-if [ "$ACTION" = ssh ]; then load_keys; fi
 
 require_cmd ssh
 choose_ssh_target "Proxmox host" "${PVE_HOST:-}" "${PVE_SSH_PORT:-22}" "${PVE_SSH_USER:-root}"
-info "using ${SSH_DEST}${SSH_PORT:+ port $SSH_PORT}"
-ssh_run true 2>/dev/null || die "can't SSH to ${SSH_DEST}${SSH_PORT:+:$SSH_PORT} (host down, wrong port, or key not authorized)"
-ssh_run 'command -v pct >/dev/null' 2>/dev/null || die "${SSH_DEST} isn't a Proxmox host (no pct)"
-
-# ------------------------------------------------------------------ the container
-
-pick_ct() {
-  local rows=() labels=() id st nm n
-  while read -r id st nm; do
-    [[ $id =~ ^[0-9]+$ ]] || continue
-    rows+=("$id"); labels+=("$(printf '%-6s %-9s %s' "$id" "$st" "$nm")")
-  done <<EOF
-$(ssh_run 'pct list' 2>/dev/null | awk 'NR > 1 { print $1, $2, $NF }')
-EOF
-  [ ${#rows[@]} -gt 0 ] || die "no containers on ${SSH_DEST}"
-  choose n "Which container?" "${labels[@]}"
-  VMID=${rows[$((n - 1))]}
-}
-[ -n "$VMID" ] || pick_ct
+ssh_run 'command -v pct >/dev/null' 2>/dev/null || die "can't reach ${SSH_DEST}, or it isn't a Proxmox host (no pct)"
 
 # inside_script MARK -> runs the sh script on stdin inside the container
 # (pct exec on the Proxmox host).
@@ -120,7 +86,7 @@ host_state() {
   done <<EOF
 $({ printf 'vmid=%s\n' "$VMID"; host_state_sh; } | ssh_script)
 EOF
-  [ -n "$CT_STATUS" ] || die "no container $VMID on ${SSH_DEST}"
+  [ -n "$CT_STATUS" ] || h9g_refuse "no container $VMID on ${SSH_DEST}"
 }
 
 # OS_* from inside a running container.
@@ -143,31 +109,15 @@ $(probe_sh | inside_script probe 2>/dev/null)
 EOF
 }
 
-WHAT=''
-# ensure_running [CMD...] -> a stopped container is started, after showing
-# CMD... (host commands that belong before the start) and pct start, and
-# asking. Call host_state first.
-ensure_running() {
-  local c
-  [ "$CT_STATUS" != running ] || return 0
-  step "$WHAT is $CT_STATUS: it has to run to be changed inside"
-  info "It will run:"
-  for c in "$@" "pct start $VMID"; do info "  $c"; done
-  confirm "Start $WHAT?" || { info "Nothing changed (unattended runs need --yes)."; exit 1; }
-  for c in "$@" "pct start $VMID"; do ssh_run "$c" || die "'$c' failed on ${SSH_DEST}"; done
-  wait_for_ct
-  CT_STATUS=running
-}
-
 ct_state() { host_state; WHAT="container $VMID${CT_NAME:+ ($CT_NAME)}"; }
 
 wait_for_ct() { wait_until 60 2 "$WHAT" ssh_run "pct exec $VMID -- true" || die "$WHAT didn't come up"; }
 
 report_results() {
-  result vmid "$VMID"
-  result guest "ct/$VMID"
-  [ -z "$DOCKER" ] || result docker "$DOCKER"
-  [ -z "$ADDRESS" ] || result address "$ADDRESS"
+  h9g_result vmid "$VMID"
+  h9g_result guest "ct/$VMID"
+  [ -z "$DOCKER" ] || h9g_result docker "$DOCKER"
+  [ -z "$ADDRESS" ] || h9g_result address "$ADDRESS"
 }
 
 # features_for_docker CURRENT UNPRIVILEGED -> CURRENT with nesting=1 (and
@@ -187,5 +137,24 @@ features_for_docker() {
   printf '%s' "$out"
 }
 
-# ------------------------------------------------------------------ actions
 
+# plan_or_apply DESC MARK -> the plan (START_CMDS: host commands that come
+# first, a start or restart among them; INSIDE: commands inside the
+# container, run as one script), or, applying, runs them in that order.
+START_CMDS=() INSIDE=()
+plan_or_apply() {
+  local desc=$1 mark=$2 c
+  if h9g_planning; then
+    printf '%s\n' "$desc"
+    for c in ${START_CMDS[@]+"${START_CMDS[@]}"}; do h9g_plan "$c"; done
+    for c in ${INSIDE[@]+"${INSIDE[@]}"}; do h9g_plan "pct exec $VMID -- $c"; done
+    exit 0
+  fi
+  step "$desc"
+  for c in ${START_CMDS[@]+"${START_CMDS[@]}"}; do
+    info "\$ $c"
+    ssh_run "$c" || die "'$c' failed on ${SSH_DEST}"
+  done
+  [ ${#START_CMDS[@]} -eq 0 ] || wait_for_ct
+  [ ${#INSIDE[@]} -eq 0 ] || inside "$mark" "${INSIDE[@]}" || die "it failed in $WHAT (above)"
+}
