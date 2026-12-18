@@ -42,7 +42,8 @@
       "list": "list",
       "id": "ID",
       "describe": "info",
-      "enter": {"ct": {"exec": ["pct", "exec", "{ID}", "--"], "is": ["linux"], "when": {"STATUS": "running"}}},
+      "enter": {"ct": {"exec": ["pct", "exec", "{ID}", "--"], "is": ["linux"], "when": {"STATUS": "running"},
+                       "open": "container"}},
       "probe": {"docker": {"run": "command -v docker >/dev/null 2>&1", "when": {"STATUS": "running"}}},
       "columns": [
         "KIND",
