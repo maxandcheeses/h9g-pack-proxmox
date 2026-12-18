@@ -8,7 +8,10 @@ Its playbooks are on the `proxmox` page, so they are commands on Proxmox hosts
 - `create`
 - `ct-docker`
 - `debug`
-- `guests`
+- `guests` (v3, hidden): its containers and VMs are its guests (`ct/ID`,
+  `vm/ID`, or a bare VMID): start, shut down, stop, restart, reset, describe,
+  logs, shell, edit (pct/qm set and resize) and edit the config file (raw),
+  each with a plan first. Its code is in `lib/pve.sh`.
 
 ## Installing
 

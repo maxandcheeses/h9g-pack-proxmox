@@ -1,0 +1,344 @@
+{
+  "$schema": "https://h9g.dev/schema/playbook-v3.json",
+  "name": "guests",
+  "description": "Proxmox VE guests: its containers and VMs: start, stop, logs, shell, edit their settings or config",
+  "for": [
+    "proxmox"
+  ],
+  "kind": "guests",
+  "hidden": true,
+  "tags": [
+    "proxmox",
+    "pve",
+    "vm",
+    "container",
+    "lxc",
+    "qemu",
+    "start",
+    "stop",
+    "restart",
+    "reboot",
+    "power",
+    "edit"
+  ],
+  "settings": [
+    "PVE_HOST",
+    "PVE_SSH_PORT",
+    "PVE_SSH_USER",
+    "PVE_SHUTDOWN_TIMEOUT"
+  ],
+  "mounts": [
+    "ssh"
+  ],
+  "default": "list",
+  "order": 10,
+  "resources": {
+    "guest": {
+      "title": "guests",
+      "guests": [
+        "ct",
+        "vm"
+      ],
+      "list": "list",
+      "id": "ID",
+      "describe": "info",
+      "columns": [
+        "KIND",
+        "ID",
+        "STATUS",
+        "NAME",
+        "HOST",
+        "CPU",
+        "MEM",
+        "MAXMEM",
+        "UPTIME",
+        "INFO"
+      ]
+    }
+  },
+  "actions": {
+    "list": {
+      "run": "list.sh",
+      "output": "rows",
+      "label": "Guests",
+      "order": 10,
+      "description": "Every container and VM (the cluster's): state, CPU, memory, uptime, tags"
+    },
+    "info": {
+      "run": "info.sh",
+      "on": "guest",
+      "label": "Describe",
+      "order": 20,
+      "description": "Its config and the changes Proxmox keeps pending until it restarts"
+    },
+    "logs": {
+      "run": "logs.sh",
+      "on": "guest",
+      "label": "Logs",
+      "order": 30,
+      "description": "A container's journal (or syslog): the latest lines, or follow it",
+      "inputs": [
+        {
+          "name": "lines",
+          "type": "int",
+          "min": 1,
+          "max": 10000,
+          "default": 100
+        },
+        {
+          "name": "follow",
+          "type": "bool",
+          "help": "keep following it"
+        }
+      ]
+    },
+    "shell": {
+      "run": "shell.sh",
+      "on": "guest",
+      "terminal": true,
+      "label": "Shell",
+      "order": 40,
+      "description": "A shell in a container (pct enter), or a VM's serial console"
+    },
+    "start": {
+      "run": "power.sh",
+      "on": "guest",
+      "changes": true,
+      "label": "Start",
+      "order": 50,
+      "description": "Start a stopped guest"
+    },
+    "shutdown": {
+      "run": "power.sh",
+      "on": "guest",
+      "changes": true,
+      "label": "Shut down",
+      "order": 60,
+      "description": "A clean shutdown (ACPI / init), waiting up to --timeout seconds; --force stops it hard if that times out",
+      "inputs": [
+        {
+          "name": "timeout",
+          "type": "int",
+          "min": 1,
+          "max": 3600,
+          "help": "seconds to wait for a clean shutdown (default PVE_SHUTDOWN_TIMEOUT, else 180)"
+        },
+        {
+          "name": "force",
+          "type": "bool",
+          "help": "a hard stop if the clean shutdown times out"
+        }
+      ]
+    },
+    "stop": {
+      "run": "power.sh",
+      "on": "guest",
+      "changes": true,
+      "label": "Stop (hard)",
+      "order": 70,
+      "description": "A hard stop now (pct/qm stop)"
+    },
+    "reboot": {
+      "run": "power.sh",
+      "on": "guest",
+      "changes": true,
+      "label": "Restart",
+      "order": 80,
+      "description": "A clean restart from inside the guest (pct/qm reboot); --force: a clean shutdown (a hard stop if it times out), then start",
+      "inputs": [
+        {
+          "name": "timeout",
+          "type": "int",
+          "min": 1,
+          "max": 3600,
+          "help": "seconds to wait for a clean shutdown (default PVE_SHUTDOWN_TIMEOUT, else 180)"
+        },
+        {
+          "name": "force",
+          "type": "bool",
+          "help": "shut it down (a hard stop if that times out), then start it"
+        }
+      ]
+    },
+    "reset": {
+      "run": "power.sh",
+      "on": "guest",
+      "changes": true,
+      "label": "Reset",
+      "order": 90,
+      "description": "A hard stop, then start"
+    },
+    "edit": {
+      "run": "edit.sh",
+      "on": "guest",
+      "changes": true,
+      "values": "values",
+      "label": "Edit",
+      "order": 100,
+      "description": "Change its settings from what they are now (pct/qm set and resize). Proxmox keeps some changes pending until a restart; --then-restart does it",
+      "inputs": [
+        {
+          "name": "hostname",
+          "type": "text",
+          "help": "a container's hostname"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "help": "a VM's name"
+        },
+        {
+          "name": "sockets",
+          "type": "text",
+          "help": "a VM's CPU sockets",
+          "pattern": "^([0-9]+)?$"
+        },
+        {
+          "name": "cores",
+          "type": "text",
+          "help": "CPU cores",
+          "pattern": "^([0-9]+)?$"
+        },
+        {
+          "name": "cpu",
+          "type": "text",
+          "help": "a VM's CPU type, e.g. host"
+        },
+        {
+          "name": "cpulimit",
+          "type": "text",
+          "help": "a container's CPU limit, e.g. 1.5",
+          "pattern": "^([0-9]+(\\.[0-9]+)?)?$"
+        },
+        {
+          "name": "memory",
+          "type": "text",
+          "help": "MiB",
+          "pattern": "^([0-9]+)?$"
+        },
+        {
+          "name": "swap",
+          "type": "text",
+          "help": "a container's swap, MiB",
+          "pattern": "^([0-9]+)?$"
+        },
+        {
+          "name": "balloon",
+          "type": "text",
+          "help": "a VM's minimum memory, MiB (0: off)",
+          "pattern": "^([0-9]+)?$"
+        },
+        {
+          "name": "onboot",
+          "type": "choice",
+          "choices": [
+            "yes",
+            "no"
+          ]
+        },
+        {
+          "name": "startup",
+          "type": "text",
+          "help": "order=N[,up=S][,down=S]"
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "help": "the Notes panel: \\n is a line break"
+        },
+        {
+          "name": "protection",
+          "type": "choice",
+          "choices": [
+            "yes",
+            "no"
+          ]
+        },
+        {
+          "name": "features",
+          "type": "text",
+          "help": "a container's features, e.g. nesting=1,keyctl=1"
+        },
+        {
+          "name": "boot",
+          "type": "text",
+          "help": "a VM's boot order, e.g. order=scsi0;net0"
+        },
+        {
+          "name": "agent",
+          "type": "text",
+          "help": "a VM's guest agent, e.g. 1"
+        },
+        {
+          "name": "ciuser",
+          "type": "text",
+          "help": "a VM's cloud-init user"
+        },
+        {
+          "name": "tag",
+          "type": "list",
+          "item": "text",
+          "help": "a tag (the tags given replace them all)"
+        },
+        {
+          "name": "net",
+          "type": "list",
+          "item": "text",
+          "help": "N:SPEC, e.g. 0:name=eth0,bridge=vmbr0,ip=dhcp"
+        },
+        {
+          "name": "mp",
+          "type": "list",
+          "item": "text",
+          "help": "a container's mount point N:SPEC (removing one needs --drop)"
+        },
+        {
+          "name": "ipconfig",
+          "type": "list",
+          "item": "text",
+          "help": "a VM's cloud-init N:SPEC"
+        },
+        {
+          "name": "resize",
+          "type": "list",
+          "item": "text",
+          "help": "DISK=SIZE, e.g. rootfs=20G or scsi0=40G (disks only grow)"
+        },
+        {
+          "name": "then-restart",
+          "type": "bool",
+          "help": "shut it down and start it when Proxmox keeps changes pending"
+        },
+        {
+          "name": "drop",
+          "type": "bool",
+          "help": "allow removing a mount point"
+        },
+        {
+          "name": "timeout",
+          "type": "int",
+          "min": 1,
+          "max": 3600,
+          "help": "seconds to wait for a clean shutdown (default PVE_SHUTDOWN_TIMEOUT, else 180)"
+        }
+      ]
+    },
+    "values": {
+      "run": "values.sh",
+      "on": "guest",
+      "output": "kv",
+      "hidden": true,
+      "label": "Settings",
+      "description": "Its settings now, which edit starts from"
+    },
+    "raw": {
+      "run": "raw.sh",
+      "on": "guest",
+      "changes": true,
+      "terminal": true,
+      "label": "Edit its config file",
+      "order": 110,
+      "description": "Its config file in your editor, checked, diffed and confirmed (the old one kept in ~/.homelab)"
+    }
+  }
+}
