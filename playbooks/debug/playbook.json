@@ -1,0 +1,185 @@
+{
+  "$schema": "https://h9g.dev/schema/playbook-v3.json",
+  "name": "debug",
+  "description": "Read-only checks on a Proxmox VE host: logs, dmesg, cluster, guests, storage, services, tasks",
+  "for": [
+    "proxmox"
+  ],
+  "kind": "debug",
+  "tags": [
+    "proxmox",
+    "pve",
+    "debug",
+    "logs",
+    "journalctl",
+    "dmesg",
+    "cluster",
+    "zfs",
+    "qm",
+    "pct"
+  ],
+  "settings": [
+    "PVE_HOST",
+    "PVE_SSH_PORT",
+    "PVE_SSH_USER"
+  ],
+  "mounts": [
+    "ssh"
+  ],
+  "default": "overview",
+  "order": 90,
+  "actions": {
+    "overview": {
+      "run": "overview.sh",
+      "label": "Overview",
+      "order": 10,
+      "description": "OS, uptime, memory, disks"
+    },
+    "dmesg": {
+      "run": "dmesg.sh",
+      "label": "Kernel messages",
+      "order": 20,
+      "description": "Kernel messages (dmesg): errors and warnings, or all",
+      "inputs": [
+        {
+          "name": "dmesg",
+          "type": "choice",
+          "choices": [
+            "errors",
+            "all"
+          ],
+          "default": "errors",
+          "label": "which messages"
+        },
+        {
+          "name": "lines",
+          "type": "int",
+          "min": 1,
+          "max": 5000,
+          "default": 50
+        }
+      ]
+    },
+    "logs": {
+      "run": "logs.sh",
+      "label": "System log",
+      "order": 30,
+      "description": "System log: errors since boot, one service, recent lines, or follow",
+      "inputs": [
+        {
+          "name": "mode",
+          "type": "choice",
+          "choices": [
+            "errors",
+            "unit",
+            "recent",
+            "follow"
+          ],
+          "default": "recent",
+          "help": "errors since boot, one service (--unit), the latest lines, or follow live"
+        },
+        {
+          "name": "unit",
+          "pattern": "[A-Za-z0-9][A-Za-z0-9@._:-]*",
+          "label": "service",
+          "help": "a service name (with --mode unit)"
+        },
+        {
+          "name": "lines",
+          "type": "int",
+          "min": 1,
+          "max": 5000,
+          "default": 50
+        }
+      ]
+    },
+    "failed": {
+      "run": "failed.sh",
+      "label": "Failed services",
+      "order": 40,
+      "description": "Failed systemd units"
+    },
+    "top": {
+      "run": "top.sh",
+      "label": "Top processes",
+      "order": 50,
+      "description": "Top processes by CPU and memory"
+    },
+    "network": {
+      "run": "network.sh",
+      "label": "Network",
+      "order": 60,
+      "description": "Network: addresses, routes, listening ports"
+    },
+    "versions": {
+      "run": "versions.sh",
+      "label": "Proxmox versions",
+      "order": 70,
+      "description": "Proxmox versions (pveversion -v)"
+    },
+    "cluster": {
+      "run": "cluster.sh",
+      "label": "Cluster",
+      "order": 80,
+      "description": "Cluster quorum and HA state (pvecm, ha-manager)"
+    },
+    "guests": {
+      "run": "guests.sh",
+      "label": "Guests",
+      "order": 90,
+      "description": "VMs and containers (qm list, pct list)"
+    },
+    "storage": {
+      "run": "storage.sh",
+      "label": "Storage",
+      "order": 100,
+      "description": "Storage pools and ZFS health (pvesm, zpool)"
+    },
+    "services": {
+      "run": "services.sh",
+      "label": "PVE services",
+      "order": 110,
+      "description": "PVE service states, and the journal of one of them",
+      "inputs": [
+        {
+          "name": "unit",
+          "type": "choice",
+          "choices": [
+            "pveproxy",
+            "pvedaemon",
+            "pvestatd",
+            "pve-cluster",
+            "corosync",
+            "pve-ha-lrm",
+            "pve-ha-crm",
+            "pvescheduler"
+          ],
+          "label": "service",
+          "help": "also show the journal of one of them"
+        },
+        {
+          "name": "lines",
+          "type": "int",
+          "min": 1,
+          "max": 5000,
+          "default": 50
+        }
+      ]
+    },
+    "tasks": {
+      "run": "tasks.sh",
+      "label": "Recent tasks",
+      "order": 120,
+      "description": "Recent Proxmox tasks",
+      "inputs": [
+        {
+          "name": "lines",
+          "type": "int",
+          "min": 1,
+          "max": 5000,
+          "default": 50
+        }
+      ]
+    }
+  }
+}

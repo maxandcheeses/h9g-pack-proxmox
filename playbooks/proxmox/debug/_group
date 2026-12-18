@@ -1,7 +1,0 @@
-# @name: Proxmox debugging
-# @description: Read-only checks on a Proxmox VE host: logs, dmesg, cluster, guests, storage, services
-# @kind: debug
-# @tags: proxmox, pve, debug, logs, journalctl, dmesg, cluster, zfs, qm, pct
-# @default: overview
-#
-# Every action only reads: nothing restarts, writes, or wakes sleeping disks.

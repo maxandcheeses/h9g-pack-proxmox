@@ -12,7 +12,7 @@ Its playbooks are on the `proxmox` page, so they are commands on Proxmox hosts
 - `ct-docker` (v3, for containers: `h9g <host> ct/ID ct-docker ...` and a
   container's action menu): `status`, `install` (Docker and Compose; sets
   nesting/keyctl), `ssh` (sshd and your public key for root).
-- `debug`
+- `debug` (v3): read-only checks: overview, dmesg, logs, failed, top, network, versions, cluster, guests, storage, services, tasks
 - `guests` (v3, hidden): its containers and VMs are its guests (`ct/ID`,
   `vm/ID`, or a bare VMID): start, shut down, stop, restart, reset, describe,
   logs, shell, edit (pct/qm set and resize) and edit the config file (raw),
