@@ -12,6 +12,8 @@ source "$LIB/common.sh"
 source "$LIB/h9g.sh"
 # shellcheck source=/dev/null
 source "$LIB/edit.sh"
+# shellcheck disable=SC2034  # read by lib/edit.sh
+EDIT_PY=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pveedit.py   # this pack's edit plans
 require_cmd ssh
 choose_ssh_target "Proxmox host" "${PVE_HOST:-}" "${PVE_SSH_PORT:-22}" "${PVE_SSH_USER:-root}"
 
@@ -79,7 +81,7 @@ shutdown_cmd() {
 }
 
 PVE_ARGS=()
-# pve_fetch -> PVE_ARGS: lib/edit.py's arguments for the guest (its config).
+# pve_fetch -> PVE_ARGS: pveedit.py's arguments for the guest (its config).
 pve_fetch() {
   edit_dir
   ssh_run "$TOOL config $VMID" >"$EDIT_DIR/config" || die "can't read $WHAT's config"
