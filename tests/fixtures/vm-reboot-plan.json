@@ -1,0 +1,42 @@
+{
+  "description": "a VM reboot without --yes: the plan, nothing run",
+  "platform": "proxmox",
+  "run": [
+    "vm/101",
+    "reboot"
+  ],
+  "tools": {
+    "qm": [
+      {
+        "args": "config 101",
+        "stdout": "name: web\nmemory: 2048\n"
+      },
+      {
+        "args": "status 101",
+        "stdout": "status: running\n"
+      },
+      {
+        "args": "reboot 101"
+      }
+    ],
+    "pct": [
+      {
+        "args": "config 101",
+        "stderr": "Configuration file 'nodes/pve/lxc/101.conf' does not exist\n",
+        "exit": 2
+      }
+    ]
+  },
+  "expect": {
+    "exit": 1,
+    "plan": [
+      "qm reboot 101"
+    ],
+    "stdout": [
+      "Restart VM 101 (web)"
+    ],
+    "no_calls": [
+      "qm reboot *"
+    ]
+  }
+}

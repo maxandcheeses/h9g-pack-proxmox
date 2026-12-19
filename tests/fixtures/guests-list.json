@@ -1,0 +1,61 @@
+{
+  "description": "the guests list: kinds, states, a running VM's address from its guest agent",
+  "platform": "proxmox",
+  "playbook": "proxmox:guests",
+  "run": [
+    "--action",
+    "list"
+  ],
+  "tools": {
+    "qm": [
+      {
+        "args": "list",
+        "stdout": "      VMID NAME                 STATUS     MEM(MiB)\n       101 web                  running    2048\n       102 db                   stopped    2048\n"
+      },
+      {
+        "args": "guest cmd 101 network-get-interfaces",
+        "stdout": "[{\"name\":\"lo\",\"ip-addresses\":[{\"ip-address\":\"127.0.0.1\"}]},{\"name\":\"eth0\",\"ip-addresses\":[{\"ip-address\":\"198.51.100.61\"}]}]\n"
+      }
+    ],
+    "pct": [
+      {
+        "args": "list",
+        "stdout": "VMID       Status     Lock         Name\n200        stopped                 dns\n"
+      }
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "rows_contain": [
+      [
+        "vm",
+        "101",
+        "running",
+        "web"
+      ],
+      [
+        "vm",
+        "102",
+        "stopped",
+        "db"
+      ],
+      [
+        "ct",
+        "200",
+        "stopped",
+        "dns"
+      ]
+    ],
+    "calls_contain": [
+      "qm list",
+      "pct list",
+      "qm guest cmd 101 network-get-interfaces"
+    ],
+    "no_calls": [
+      "qm guest cmd 102 *"
+    ],
+    "stdout": [
+      "198.51.100.61"
+    ]
+  }
+}
