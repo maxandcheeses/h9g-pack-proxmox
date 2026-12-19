@@ -195,6 +195,14 @@
           "default": 50
         }
       ]
+    },
+    "pulse": {
+      "run": "pulse.sh",
+      "label": "Pulse",
+      "output": "kv",
+      "hidden": true,
+      "description": "CPUs, load, memory and disk in use, uptime: the live view's :pulse tile",
+      "order": 130
     }
   }
 }
