@@ -1,0 +1,35 @@
+{
+  "description": "y on a container: pct config as Proxmox keeps it (the guests resource's view, lang ini)",
+  "platform": "proxmox",
+  "playbook": "proxmox:guests",
+  "run": [
+    "--action",
+    "config",
+    "--h9g-target",
+    "200",
+    "--h9g-row",
+    "KIND=ct"
+  ],
+  "tools": {
+    "pct": [
+      {
+        "args": "config 200",
+        "stdout": "arch: amd64\ncores: 2\nhostname: dns\nnet0: name=eth0,bridge=vmbr0,ip=dhcp\n"
+      },
+      {
+        "args": "status 200",
+        "stdout": "status: stopped\n"
+      }
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": [
+      "hostname: dns",
+      "net0: name=eth0,bridge=vmbr0,ip=dhcp"
+    ],
+    "calls_contain": [
+      "pct config 200"
+    ]
+  }
+}

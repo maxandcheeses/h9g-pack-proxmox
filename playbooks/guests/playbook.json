@@ -42,6 +42,7 @@
       "list": "list",
       "id": "ID",
       "describe": "info",
+      "view": "config",
       "enter": {"ct": {"exec": ["pct", "exec", "{ID}", "--"], "is": ["linux"], "when": {"STATUS": "running"},
                        "open": "container"},
                 "vm": {"ssh": "{ADDRESSES}", "is": ["linux"], "when": {"STATUS": "running"}, "open": "container"}},
@@ -74,6 +75,14 @@
       "label": "Describe",
       "order": 20,
       "description": "Its config and the changes Proxmox keeps pending until it restarts"
+    },
+    "config": {
+      "run": "config.sh",
+      "on": "guest",
+      "label": "Config",
+      "order": 21,
+      "lang": "ini",
+      "description": "Its config as Proxmox keeps it (pct/qm config): the live view's y"
     },
     "logs": {
       "run": "logs.sh",
