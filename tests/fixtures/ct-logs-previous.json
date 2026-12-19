@@ -1,0 +1,47 @@
+{
+  "description": "a container's journal from its boot before, the last hour of it, with timestamps",
+  "platform": "proxmox",
+  "run": [
+    "ct/200",
+    "logs",
+    "--since",
+    "1h",
+    "--previous",
+    "-t"
+  ],
+  "tools": {
+    "pct": [
+      {
+        "args": "config 200",
+        "stdout": "hostname: dns\nmemory: 512\n"
+      },
+      {
+        "args": "status 200",
+        "stdout": "status: running\n"
+      },
+      {
+        "args": "exec 200 -- *",
+        "stdout": "2026-12-19T09:00:00.000000+00:00 dns systemd[1]: Started dnsmasq.\n"
+      }
+    ],
+    "qm": [
+      {
+        "args": "config 200",
+        "stderr": "Configuration file 'nodes/pve/qemu-server/200.conf' does not exist\n",
+        "exit": 2
+      }
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": [
+      "Started dnsmasq"
+    ],
+    "calls": [
+      "pct config 200",
+      "pct config 200",
+      "pct status 200",
+      "pct exec 200 -- sh -c if command -v journalctl >/dev/null 2>&1; then journalctl --no-pager  -S -1h -o short-iso-precise -b -1; else echo \"container 200 (dns) has no journal: --since, --timestamps and --previous need one\" >&2; exit 2; fi"
+    ]
+  }
+}

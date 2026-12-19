@@ -1,0 +1,27 @@
+{
+  "description": "the host's system log from an hour ago, with timestamps: journalctl -S -1h -o short-iso-precise",
+  "platform": "proxmox",
+  "run": [
+    "logs",
+    "--since",
+    "1h",
+    "-t"
+  ],
+  "tools": {
+    "journalctl": [
+      {
+        "args": "--no-pager -S -1h -o short-iso-precise",
+        "stdout": "2026-12-19T09:30:00.000000+00:00 pve pveproxy[1]: starting\n"
+      }
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": [
+      "pveproxy[1]: starting"
+    ],
+    "calls": [
+      "journalctl --no-pager -S -1h -o short-iso-precise"
+    ]
+  }
+}

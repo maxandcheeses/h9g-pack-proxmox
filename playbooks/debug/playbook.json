@@ -90,6 +90,21 @@
           "min": 1,
           "max": 5000,
           "default": 50
+        },
+        {
+          "name": "since",
+          "pattern": "[1-9][0-9]*[mh]|all",
+          "help": "from this long ago: 5m, 1h, 24h, or all"
+        },
+        {
+          "name": "timestamps",
+          "type": "bool",
+          "help": "each line's time, precisely"
+        },
+        {
+          "name": "previous",
+          "type": "bool",
+          "help": "the boot before this one"
         }
       ]
     },

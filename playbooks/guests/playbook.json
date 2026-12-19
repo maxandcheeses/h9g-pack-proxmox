@@ -93,6 +93,21 @@
           "name": "follow",
           "type": "bool",
           "help": "keep following it"
+        },
+        {
+          "name": "since",
+          "pattern": "[1-9][0-9]*[mh]|all",
+          "help": "from this long ago: 5m, 1h, 24h, or all"
+        },
+        {
+          "name": "timestamps",
+          "type": "bool",
+          "help": "each line's time"
+        },
+        {
+          "name": "previous",
+          "type": "bool",
+          "help": "the container's boot before this one (its journal)"
         }
       ]
     },

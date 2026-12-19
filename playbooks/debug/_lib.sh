@@ -15,6 +15,9 @@ DBG_LINES=${H9G_IN_LINES:-50}
 DBG_UNIT=${H9G_IN_UNIT:-}
 DBG_LOG_MODE=${H9G_IN_MODE:-}
 DBG_DMESG=${H9G_IN_DMESG:-}
+DBG_SINCE=${H9G_IN_SINCE:-}
+DBG_TIMESTAMPS=${H9G_IN_TIMESTAMPS:-0}
+DBG_PREVIOUS=${H9G_IN_PREVIOUS:-0}
 dbg_connect "Proxmox host" "${PVE_HOST:-}" "${PVE_SSH_PORT:-22}" "${PVE_SSH_USER:-root}"
 ssh_run 'command -v pveversion >/dev/null' 2>/dev/null \
   || warn "${SSH_DEST} doesn't look like a Proxmox host (no pveversion); the generic actions still work"
