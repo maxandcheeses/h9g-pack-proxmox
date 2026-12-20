@@ -1,0 +1,36 @@
+{
+  "description": "shell as on a container: --user app --shell ash, pct exec ... su -l -s ash app",
+  "platform": "proxmox",
+  "run": [
+    "ct/200",
+    "shell",
+    "--user",
+    "app",
+    "--shell",
+    "ash"
+  ],
+  "tools": {
+    "pct": [
+      {
+        "args": "config 200",
+        "stdout": "hostname: dns\n"
+      },
+      {
+        "args": "status 200",
+        "stdout": "status: running\n"
+      },
+      {
+        "args": "exec 200 -- su -l -s ash app"
+      }
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "calls_contain": [
+      "pct exec 200 -- su -l -s ash app"
+    ],
+    "no_calls": [
+      "pct enter *"
+    ]
+  }
+}

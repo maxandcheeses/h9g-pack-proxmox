@@ -126,7 +126,21 @@
       "terminal": true,
       "label": "Shell",
       "order": 40,
-      "description": "A shell in a container (pct enter), or a VM's serial console"
+      "description": "A shell in a container (pct enter; --shell and --user: pct exec), or a VM's serial console",
+      "inputs": [
+        {"name": "shell", "type": "text", "pattern": "^(bash|sh|ash|zsh|/[A-Za-z0-9._/-]+)$",
+         "help": "bash, sh, ash, zsh or a path (containers; empty: pct enter's)"},
+        {"name": "user", "type": "text", "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$",
+         "help": "a user name (containers: su -l; empty: root)"}
+      ]
+    },
+    "attach": {
+      "run": "attach.sh",
+      "on": "guest",
+      "terminal": true,
+      "label": "Attach",
+      "order": 41,
+      "description": "Its console: pct console (Ctrl-A Q detaches), or a VM's qm terminal (Ctrl-O)"
     },
     "start": {
       "run": "power.sh",

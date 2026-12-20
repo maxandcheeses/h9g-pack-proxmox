@@ -1,0 +1,32 @@
+{
+  "description": "attach (Ctrl-T) on a container: pct console, Ctrl-A Q to detach",
+  "platform": "proxmox",
+  "run": [
+    "ct/200",
+    "attach"
+  ],
+  "tools": {
+    "pct": [
+      {
+        "args": "config 200",
+        "stdout": "hostname: dns\n"
+      },
+      {
+        "args": "status 200",
+        "stdout": "status: running\n"
+      },
+      {
+        "args": "console 200"
+      }
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": [
+      "Ctrl-A Q detaches"
+    ],
+    "calls_contain": [
+      "pct console 200"
+    ]
+  }
+}
