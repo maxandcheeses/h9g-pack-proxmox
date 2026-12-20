@@ -142,6 +142,22 @@
       "order": 41,
       "description": "Its console: pct console (Ctrl-A Q detaches), or a VM's qm terminal (Ctrl-O)"
     },
+    "events": {
+      "run": "events.sh",
+      "output": "rows",
+      "events": true,
+      "hidden": true,
+      "label": "Events",
+      "order": 90,
+      "description": "The cluster's tasks as they end (pvesh): the live view's :events and its reloads",
+      "inputs": [
+        {
+          "name": "once",
+          "type": "bool",
+          "help": "print the task log once (every recent task pvesh keeps) and stop"
+        }
+      ]
+    },
     "start": {
       "run": "power.sh",
       "on": "guest",

@@ -1,0 +1,26 @@
+{
+  "description": "events (§7.12): the cluster's ended tasks from pvesh, oldest first; a guest's task names its VMID, a failed one is an error, a running one is left out",
+  "platform": "proxmox",
+  "playbook": "proxmox:guests",
+  "run": [
+    "--action",
+    "events",
+    "--once"
+  ],
+  "tools": {
+    "pvesh": [
+      {
+        "args": "get /cluster/tasks --output-format json",
+        "stdout": "[{\"upid\":\"UPID:pve:3\",\"node\":\"pve\",\"type\":\"qmstart\",\"id\":\"101\",\"user\":\"root@pam\",\"starttime\":1700000090,\"endtime\":1700000100,\"status\":\"OK\"},{\"upid\":\"UPID:pve:1\",\"node\":\"pve\",\"type\":\"vzdump\",\"id\":\"105\",\"user\":\"root@pam\",\"starttime\":1700000000,\"endtime\":1700000050,\"status\":\"job errors\"},{\"upid\":\"UPID:pve:4\",\"node\":\"pve\",\"type\":\"aptupdate\",\"id\":\"\",\"user\":\"root@pam\",\"starttime\":1700000110,\"endtime\":1700000120,\"status\":\"WARNINGS: 1\"},{\"upid\":\"UPID:pve:5\",\"node\":\"pve\",\"type\":\"qmigrate\",\"id\":\"102\",\"user\":\"root@pam\",\"starttime\":1700000130}]\n"
+      }
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "rows": [
+      ["1700000050.000", "guest", "105", "vzdump", "error", "root@pam on pve: job errors"],
+      ["1700000100.000", "guest", "101", "qmstart", "info", "root@pam on pve: OK"],
+      ["1700000120.000", "host", "", "aptupdate", "warn", "root@pam on pve: WARNINGS: 1"]
+    ]
+  }
+}
