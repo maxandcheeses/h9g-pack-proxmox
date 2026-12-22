@@ -1,0 +1,36 @@
+{
+  "description": "removing an archive: pvesm free",
+  "platform": "proxmox",
+  "playbook": "proxmox:backups",
+  "run": [
+    "--action",
+    "remove",
+    "--h9g-target",
+    "local:backup/vzdump-lxc-105-2026_12_20-14_00_00.tar.zst",
+    "--yes"
+  ],
+  "tools": {
+    "pvesm": [
+      {
+        "args": "status --content backup",
+        "stdout": "Name             Type     Status           Total            Used       Available        %\nlocal             dir     active        98497780        12345678        81062952   12.53%\n"
+      },
+      {
+        "args": "list local --content backup",
+        "stdout": "Volid                                                    Format  Type          Size VMID\nlocal:backup/vzdump-lxc-105-2026_12_20-14_00_00.tar.zst  tar.zst backup    52428800 105\nlocal:backup/vzdump-qemu-101-2026_12_01-02_00_00.vma.zst vma.zst backup  2147483648 101\n"
+      },
+      {
+        "args": "free local:backup/vzdump-lxc-105-2026_12_20-14_00_00.tar.zst"
+      }
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "plan": [
+      "pvesm free local:backup/vzdump-lxc-105-2026_12_20-14_00_00.tar.zst"
+    ],
+    "calls_contain": [
+      "pvesm free local:backup/vzdump-lxc-105-2026_12_20-14_00_00.tar.zst"
+    ]
+  }
+}

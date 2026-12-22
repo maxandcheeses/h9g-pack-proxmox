@@ -1,0 +1,47 @@
+{
+  "$schema": "https://h9g.dev/schema/playbook-v3.json",
+  "name": "backups",
+  "description": "Proxmox VE backups (vzdump archives): list them, back a guest up now, restore one, remove one",
+  "for": ["proxmox"],
+  "kind": "actions",
+  "tags": ["proxmox", "pve", "backup", "backups", "vzdump", "restore", "pbs"],
+  "settings": ["PVE_HOST", "PVE_SSH_PORT", "PVE_SSH_USER", "PVE_BACKUP_STORAGE", "PVE_BACKUP_MAX_AGE"],
+  "mounts": ["ssh"],
+  "default": "list",
+  "order": 25,
+  "resources": {
+    "backup": {
+      "title": "backups",
+      "list": "list",
+      "id": "ID",
+      "id_pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*:[A-Za-z0-9_./:+-]+$",
+      "age": "TAKEN",
+      "columns": ["ID", "GUEST", "STORAGE", "TAKEN", "SIZE", "FORMAT"]
+    }
+  },
+  "actions": {
+    "list": {"run": "list.sh", "output": "rows", "label": "Backups", "order": 10, "cache": "5m",
+             "description": "Every backup archive on this host's backup storages (pvesm list --content backup)"},
+    "create": {"run": "create.sh", "changes": true, "on": null, "key": "n", "label": "Back up now", "order": 20,
+               "description": "Backs a container or VM up now (vzdump) to a backup storage",
+               "inputs": [
+                 {"name": "guest", "type": "ref", "of": "guest", "required": true, "help": "its VMID"},
+                 {"name": "storage", "type": "name", "required": true, "default": {"setting": "PVE_BACKUP_STORAGE"},
+                  "help": "a storage that holds backups (pvesm status --content backup)"},
+                 {"name": "mode", "type": "choice", "choices": ["snapshot", "suspend", "stop"], "default": "snapshot",
+                  "help": "snapshot: while it runs; suspend: paused meanwhile; stop: shut down meanwhile"},
+                 {"name": "compress", "type": "choice", "choices": ["zstd", "lzo", "gzip", "none"], "default": "zstd"}]},
+    "restore": {"run": "restore.sh", "changes": true, "on": "backup", "key": "r", "label": "Restore", "order": 30,
+                "description": "Restores the backup as a new guest (the next free id), or over the guest it names with --replace",
+                "inputs": [
+                  {"name": "vmid", "type": "int", "min": 100, "max": 999999999, "help": "its id (none: the next free one)"},
+                  {"name": "storage", "type": "name", "help": "where its disks go (none: where they were)"},
+                  {"name": "replace", "type": "bool", "help": "the id is a guest there: overwrite it (everything in it now is lost)"},
+                  {"name": "start", "type": "bool", "help": "start it once restored"}]},
+    "remove": {"run": "remove.sh", "changes": true, "on": "backup", "key": "ctrl-d", "label": "Remove", "order": 40,
+               "description": "Deletes the backup archive (pvesm free)"},
+    "watch": {"run": "watch.sh", "output": "checks", "watch": "6h", "cache": "1h", "hidden": true, "label": "Watch",
+              "order": 90,
+              "description": "A failure for each backup job that failed in the last two days, a warning for each guest whose newest backup is older than PVE_BACKUP_MAX_AGE days (7)"}
+  }
+}

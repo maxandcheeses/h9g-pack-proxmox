@@ -1,0 +1,47 @@
+{
+  "description": "a name it already has is refused",
+  "platform": "proxmox",
+  "run": [
+    "snapshots",
+    "create",
+    "--guest",
+    "105",
+    "--name",
+    "base",
+    "--yes"
+  ],
+  "tools": {
+    "pct": [
+      {
+        "args": "config 105",
+        "stdout": "hostname: web\nmemory: 512\nparent: pre-upgrade\n"
+      },
+      {
+        "args": "status 105",
+        "stdout": "status: running\n"
+      },
+      {
+        "args": "listsnapshot 105",
+        "stdout": "`-> base                        2026-12-01 09:00:00     fresh install\n    `-> pre-upgrade             2026-12-20 14:05:10     before apt upgrade\n        `-> current                                     You are here!\n"
+      },
+      {
+        "args": "snapshot *"
+      }
+    ],
+    "qm": [
+      {
+        "args": "config 105",
+        "exit": 2
+      }
+    ]
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": [
+      "already has a snapshot base"
+    ],
+    "no_calls": [
+      "pct snapshot *"
+    ]
+  }
+}

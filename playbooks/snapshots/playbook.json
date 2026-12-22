@@ -1,0 +1,43 @@
+{
+  "$schema": "https://h9g.dev/schema/playbook-v3.json",
+  "name": "snapshots",
+  "description": "Proxmox VE snapshots of containers and VMs: list, take, roll back to, remove",
+  "for": ["proxmox"],
+  "kind": "actions",
+  "tags": ["proxmox", "pve", "snapshot", "snapshots", "rollback", "restore", "undo"],
+  "settings": ["PVE_HOST", "PVE_SSH_PORT", "PVE_SSH_USER", "PVE_SHUTDOWN_TIMEOUT"],
+  "mounts": ["ssh"],
+  "default": "list",
+  "order": 20,
+  "resources": {
+    "snapshot": {
+      "title": "snapshots",
+      "list": "list",
+      "id": "ID",
+      "id_pattern": "^[0-9]+@[A-Za-z][A-Za-z0-9_-]*$",
+      "age": "TAKEN",
+      "columns": ["ID", "GUEST", "NAME", "TAKEN", "CURRENT", "DESCRIPTION"]
+    }
+  },
+  "actions": {
+    "list": {"run": "list.sh", "output": "rows", "label": "Snapshots", "order": 10, "cache": "5m",
+             "description": "Every snapshot of this host's containers and VMs (pct/qm listsnapshot); CURRENT marks the one each runs from"},
+    "create": {"run": "create.sh", "changes": true, "on": null, "key": "n", "label": "Take a snapshot", "order": 20,
+               "results": ["snapshot"],
+               "description": "Takes a snapshot of a container or VM (pct/qm snapshot); a VM can keep its RAM too",
+               "inputs": [
+                 {"name": "guest", "type": "ref", "of": "guest", "required": true, "help": "its VMID"},
+                 {"name": "name", "pattern": "[A-Za-z][A-Za-z0-9_-]{1,39}",
+                  "help": "a letter, then letters, digits, _ or - (none: h9g-YYYYMMDD-HHMM)"},
+                 {"name": "description", "help": "a line about it"},
+                 {"name": "vmstate", "type": "bool", "label": "with its RAM", "help": "a running VM's memory too (VMs only)"}]},
+    "rollback": {"run": "rollback.sh", "changes": true, "on": "snapshot", "key": "r", "label": "Roll back to it", "order": 30,
+                 "description": "Puts the guest back as it was at this snapshot: what it changed since is lost; a running guest is shut down first",
+                 "inputs": [
+                   {"name": "after", "type": "choice", "choices": ["as-before", "start", "stopped"], "default": "as-before",
+                    "help": "then: start it if it was running (as-before), start it, or leave it stopped"},
+                   {"name": "force", "type": "bool", "help": "hard-stop it if a clean shutdown times out"}]},
+    "remove": {"run": "remove.sh", "changes": true, "on": "snapshot", "key": "ctrl-d", "label": "Remove", "order": 40,
+               "description": "Removes the snapshot (pct/qm delsnapshot); the guest stays as it is now"}
+  }
+}

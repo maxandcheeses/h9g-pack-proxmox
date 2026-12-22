@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "proxmox",
-  "description": "Proxmox VE: debug, guests (the guest verbs and the live view's guest keys), create a container, Docker in a container",
+  "description": "Proxmox VE: debug, guests (the guest verbs and the live view's guest keys), snapshots, backups, create a container, Docker in a container",
   "playbooks_dir": "playbooks",
   "env": [
     "TARGET_HOST",
@@ -22,6 +22,8 @@
     "PVE_CT_SWAP",
     "PVE_CT_TEMPLATE",
     "PVE_CT_TEMPLATE_STORAGE",
-    "PVE_CT_VLAN"
+    "PVE_CT_VLAN",
+    "PVE_BACKUP_STORAGE",
+    "PVE_BACKUP_MAX_AGE"
   ]
 }

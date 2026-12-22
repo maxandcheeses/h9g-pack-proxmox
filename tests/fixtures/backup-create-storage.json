@@ -1,0 +1,56 @@
+{
+  "description": "a storage that holds no backups is refused, naming the ones that do",
+  "platform": "proxmox",
+  "run": [
+    "backups",
+    "create",
+    "--guest",
+    "105",
+    "--storage",
+    "local-lvm",
+    "--yes"
+  ],
+  "tools": {
+    "pvesm": [
+      {
+        "args": "status --content backup",
+        "stdout": "Name             Type     Status           Total            Used       Available        %\nlocal             dir     active        98497780        12345678        81062952   12.53%\n"
+      },
+      {
+        "args": "list local --content backup",
+        "stdout": "Volid                                                    Format  Type          Size VMID\nlocal:backup/vzdump-lxc-105-2026_12_20-14_00_00.tar.zst  tar.zst backup    52428800 105\nlocal:backup/vzdump-qemu-101-2026_12_01-02_00_00.vma.zst vma.zst backup  2147483648 101\n"
+      }
+    ],
+    "pct": [
+      {
+        "args": "config 105",
+        "stdout": "hostname: web\nmemory: 512\n"
+      },
+      {
+        "args": "status 105",
+        "stdout": "status: running\n"
+      }
+    ],
+    "qm": [
+      {
+        "args": "config 105",
+        "exit": 2
+      }
+    ],
+    "vzdump": [
+      {
+        "args": "*"
+      }
+    ]
+  },
+  "expect": {
+    "exit": 2,
+    "stderr": [
+      "--storage: local-lvm doesn't hold backups",
+      "(these do: local)"
+    ],
+    "no_calls": [
+      "vzdump *"
+    ]
+  }
+}

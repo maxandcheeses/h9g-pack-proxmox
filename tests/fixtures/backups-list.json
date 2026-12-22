@@ -1,0 +1,40 @@
+{
+  "description": "every archive on the backup storages, a row each",
+  "platform": "proxmox",
+  "playbook": "proxmox:backups",
+  "run": [
+    "--action",
+    "list"
+  ],
+  "tools": {
+    "pvesm": [
+      {
+        "args": "status --content backup",
+        "stdout": "Name             Type     Status           Total            Used       Available        %\nlocal             dir     active        98497780        12345678        81062952   12.53%\n"
+      },
+      {
+        "args": "list local --content backup",
+        "stdout": "Volid                                                    Format  Type          Size VMID\nlocal:backup/vzdump-lxc-105-2026_12_20-14_00_00.tar.zst  tar.zst backup    52428800 105\nlocal:backup/vzdump-qemu-101-2026_12_01-02_00_00.vma.zst vma.zst backup  2147483648 101\n"
+      }
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "rows_contain": [
+      [
+        "local:backup/vzdump-lxc-105-2026_12_20-14_00_00.tar.zst",
+        "ct/105",
+        "local"
+      ],
+      [
+        "local:backup/vzdump-qemu-101-2026_12_01-02_00_00.vma.zst",
+        "vm/101",
+        "local"
+      ]
+    ],
+    "stdout": [
+      "\t50.0 MiB\ttar.zst",
+      "\t2.0 GiB\tvma.zst"
+    ]
+  }
+}

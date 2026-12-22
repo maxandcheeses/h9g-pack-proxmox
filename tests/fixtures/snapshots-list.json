@@ -1,0 +1,53 @@
+{
+  "description": "every snapshot here, the one each guest runs from marked CURRENT",
+  "platform": "proxmox",
+  "playbook": "proxmox:snapshots",
+  "run": [
+    "--action",
+    "list"
+  ],
+  "tools": {
+    "pct": [
+      {
+        "args": "list",
+        "stdout": "VMID       Status     Lock         Name\n105        running                 web\n"
+      },
+      {
+        "args": "config 105",
+        "stdout": "hostname: web\nmemory: 512\nparent: pre-upgrade\n"
+      },
+      {
+        "args": "status 105",
+        "stdout": "status: running\n"
+      },
+      {
+        "args": "listsnapshot 105",
+        "stdout": "`-> base                        2026-12-01 09:00:00     fresh install\n    `-> pre-upgrade             2026-12-20 14:05:10     before apt upgrade\n        `-> current                                     You are here!\n"
+      }
+    ],
+    "qm": [
+      {
+        "args": "list",
+        "stdout": "      VMID NAME                 STATUS     MEM(MiB)    BOOTDISK(GB) PID\n"
+      }
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "rows_contain": [
+      [
+        "105@base",
+        "ct/105",
+        "base"
+      ],
+      [
+        "105@pre-upgrade",
+        "ct/105",
+        "pre-upgrade"
+      ]
+    ],
+    "stdout": [
+      "\tyes\tbefore apt upgrade"
+    ]
+  }
+}

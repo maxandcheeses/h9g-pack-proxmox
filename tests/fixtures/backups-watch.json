@@ -1,0 +1,47 @@
+{
+  "description": "the watch: an old backup and a guest with none are warnings",
+  "platform": "proxmox",
+  "playbook": "proxmox:backups",
+  "run": [
+    "--action",
+    "watch"
+  ],
+  "tools": {
+    "pvesm": [
+      {
+        "args": "status --content backup",
+        "stdout": "Name             Type     Status           Total            Used       Available        %\nlocal             dir     active        98497780        12345678        81062952   12.53%\n"
+      },
+      {
+        "args": "list local --content backup",
+        "stdout": "Volid                                                    Format  Type          Size VMID\nlocal:backup/vzdump-lxc-105-2026_12_20-14_00_00.tar.zst  tar.zst backup    52428800 105\nlocal:backup/vzdump-qemu-101-2026_12_01-02_00_00.vma.zst vma.zst backup  2147483648 101\n"
+      }
+    ],
+    "pvesh": [
+      {
+        "args": "get /nodes/*/tasks *",
+        "stdout": "[]\n"
+      }
+    ],
+    "pct": [
+      {
+        "args": "list",
+        "stdout": "VMID       Status     Lock         Name\n105        running                 web\n200        stopped                 dns\n"
+      }
+    ],
+    "qm": [
+      {
+        "args": "list",
+        "stdout": "      VMID NAME                 STATUS     MEM(MiB)    BOOTDISK(GB) PID\n       101 db                   running    2048              32.00 1234\n"
+      }
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": [
+      "ok\tno backup job failed in the last two days",
+      "warn\tno backup on root@kit-host.invalid's backup storages\tct/200",
+      "warn\tthe newest backup is from 2026-12-01 02:00, over 7 days ago\tvm/101"
+    ]
+  }
+}
