@@ -230,6 +230,7 @@
       "run": "edit.sh",
       "on": "guest",
       "changes": true,
+      "snapshot": "offer",
       "values": "values",
       "label": "Edit",
       "order": 100,

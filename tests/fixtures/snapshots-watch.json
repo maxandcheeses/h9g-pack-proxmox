@@ -1,0 +1,37 @@
+{
+  "description": "the watch: more safety snapshots than PVE_SAFETY_SNAPSHOTS is a warning",
+  "platform": "proxmox",
+  "playbook": "proxmox:snapshots",
+  "run": [
+    "--action",
+    "watch"
+  ],
+  "tools": {
+    "pct": [
+      {
+        "args": "list",
+        "stdout": "VMID       Status     Lock         Name\n105        running                 web\n"
+      },
+      {
+        "args": "config 105",
+        "stdout": "hostname: web\n"
+      },
+      {
+        "args": "listsnapshot 105",
+        "stdout": "`-> h9g-auto-20261220-100000     2026-12-20 10:00:00     before edit (h9g)\n`-> h9g-auto-20261221-100000     2026-12-21 10:00:00     before edit (h9g)\n`-> h9g-auto-20261222-100000     2026-12-22 10:00:00     before edit (h9g)\n`-> h9g-auto-20261223-100000     2026-12-23 10:00:00     before edit (h9g)\n    `-> current     You are here!\n"
+      }
+    ],
+    "qm": [
+      {
+        "args": "list",
+        "stdout": "      VMID NAME                 STATUS     MEM(MiB)    BOOTDISK(GB) PID\n"
+      }
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": [
+      "warn\t4 safety snapshots (h9g-auto-*), more than 3: remove the old ones (Ctrl-D in snapshots)\tct/105"
+    ]
+  }
+}

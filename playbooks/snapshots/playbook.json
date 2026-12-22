@@ -5,7 +5,7 @@
   "for": ["proxmox"],
   "kind": "actions",
   "tags": ["proxmox", "pve", "snapshot", "snapshots", "rollback", "restore", "undo"],
-  "settings": ["PVE_HOST", "PVE_SSH_PORT", "PVE_SSH_USER", "PVE_SHUTDOWN_TIMEOUT"],
+  "settings": ["PVE_HOST", "PVE_SSH_PORT", "PVE_SSH_USER", "PVE_SHUTDOWN_TIMEOUT", "PVE_SAFETY_SNAPSHOTS"],
   "mounts": ["ssh"],
   "default": "list",
   "order": 20,
@@ -38,6 +38,8 @@
                     "help": "then: start it if it was running (as-before), start it, or leave it stopped"},
                    {"name": "force", "type": "bool", "help": "hard-stop it if a clean shutdown times out"}]},
     "remove": {"run": "remove.sh", "changes": true, "on": "snapshot", "key": "ctrl-d", "label": "Remove", "order": 40,
-               "description": "Removes the snapshot (pct/qm delsnapshot); the guest stays as it is now"}
+               "description": "Removes the snapshot (pct/qm delsnapshot); the guest stays as it is now"},
+    "watch": {"run": "watch.sh", "output": "checks", "watch": "6h", "hidden": true, "label": "Watch", "order": 90,
+              "description": "A warning for each guest with more of h9g's safety snapshots (h9g-auto-*) than PVE_SAFETY_SNAPSHOTS (3)"}
   }
 }
