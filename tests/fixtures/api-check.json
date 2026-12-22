@@ -1,0 +1,40 @@
+{
+  "description": "the API check: it answers, the token is accepted, and a token without VM.PowerMgmt is a warning",
+  "platform": "proxmox",
+  "playbook": "proxmox:debug",
+  "run": [
+    "--action",
+    "api-check"
+  ],
+  "api": [
+    {
+      "method": "GET",
+      "path": "/api2/json/version",
+      "body": {
+        "data": {
+          "version": "8.2.4",
+          "release": "8.2"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api2/json/access/permissions",
+      "body": {
+        "data": {
+          "/vms": {
+            "VM.Audit": 1
+          }
+        }
+      }
+    }
+  ],
+  "expect": {
+    "exit": 0,
+    "stdout": [
+      "ok\tProxmox VE 8.2.4 answers",
+      "ok\tthe token has VM.Audit",
+      "warn\tthe token lacks VM.PowerMgmt"
+    ]
+  }
+}

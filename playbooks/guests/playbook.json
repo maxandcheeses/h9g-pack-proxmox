@@ -64,6 +64,7 @@
   "actions": {
     "list": {
       "run": "list.sh",
+      "uses": ["api", "ssh"],
       "output": "rows",
       "label": "Guests",
       "order": 10,
@@ -160,6 +161,7 @@
     },
     "start": {
       "run": "power.sh",
+      "uses": ["api", "ssh"],
       "on": "guest",
       "changes": true,
       "label": "Start",
@@ -168,6 +170,7 @@
     },
     "shutdown": {
       "run": "power.sh",
+      "uses": ["api", "ssh"],
       "on": "guest",
       "changes": true,
       "label": "Shut down",
@@ -190,6 +193,7 @@
     },
     "stop": {
       "run": "power.sh",
+      "uses": ["api", "ssh"],
       "on": "guest",
       "changes": true,
       "label": "Stop (hard)",
@@ -198,6 +202,7 @@
     },
     "reboot": {
       "run": "power.sh",
+      "uses": ["api", "ssh"],
       "on": "guest",
       "changes": true,
       "label": "Restart",
@@ -220,6 +225,7 @@
     },
     "reset": {
       "run": "power.sh",
+      "uses": ["api", "ssh"],
       "on": "guest",
       "changes": true,
       "label": "Reset",

@@ -18,6 +18,11 @@ DBG_DMESG=${H9G_IN_DMESG:-}
 DBG_SINCE=${H9G_IN_SINCE:-}
 DBG_TIMESTAMPS=${H9G_IN_TIMESTAMPS:-0}
 DBG_PREVIOUS=${H9G_IN_PREVIOUS:-0}
+if [ "${H9G_VIA:-ssh}" = api ]; then              # over the host's API (STANDARD.md §16): no ssh
+  # shellcheck source=../../lib/pveapi.sh
+  source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../../lib/pveapi.sh"
+  return 0
+fi
 dbg_connect "Proxmox host" "${PVE_HOST:-}" "${PVE_SSH_PORT:-22}" "${PVE_SSH_USER:-root}"
 ssh_run 'command -v pveversion >/dev/null' 2>/dev/null \
   || warn "${SSH_DEST} doesn't look like a Proxmox host (no pveversion); the generic actions still work"

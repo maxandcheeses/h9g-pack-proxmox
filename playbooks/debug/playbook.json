@@ -198,11 +198,21 @@
     },
     "pulse": {
       "run": "pulse.sh",
+      "uses": ["api", "ssh"],
       "label": "Pulse",
       "output": "kv",
       "hidden": true,
       "description": "CPUs, load, memory and disk in use, uptime: the live view's :pulse tile",
       "order": 130
+    },
+    "api-check": {
+      "run": "api-check.sh",
+      "uses": ["api"],
+      "output": "checks",
+      "hidden": true,
+      "label": "API check",
+      "order": 999,
+      "description": "Whether its API answers (the pin or CA, the token) and what the token may do (STANDARD.md §16): :<host> doctor runs it"
     }
   }
 }

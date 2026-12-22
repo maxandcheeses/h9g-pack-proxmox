@@ -1,0 +1,132 @@
+{
+  "description": "over the API (STANDARD.md \u00a716): the cluster's guests from /cluster/resources, a running VM's addresses from its agent; no ssh",
+  "platform": "proxmox",
+  "playbook": "proxmox:guests",
+  "run": [
+    "--action",
+    "list"
+  ],
+  "api": [
+    {
+      "method": "GET",
+      "path": "/api2/json/cluster/resources?type=vm",
+      "body": {
+        "data": [
+          {
+            "vmid": 101,
+            "type": "qemu",
+            "status": "running",
+            "name": "web",
+            "node": "pve",
+            "cpu": 0.05,
+            "mem": 1073741824,
+            "maxmem": 2147483648,
+            "uptime": 3600,
+            "tags": "prod"
+          },
+          {
+            "vmid": 105,
+            "type": "lxc",
+            "status": "stopped",
+            "name": "dns",
+            "node": "pve",
+            "maxmem": 536870912
+          },
+          {
+            "vmid": 9000,
+            "type": "qemu",
+            "status": "stopped",
+            "name": "tmpl",
+            "node": "pve",
+            "template": 1
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api2/json/cluster/status",
+      "body": {
+        "data": [
+          {
+            "type": "cluster",
+            "name": "lab"
+          },
+          {
+            "type": "node",
+            "name": "pve",
+            "local": 1,
+            "online": 1
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api2/json/nodes/pve/qemu/101/agent/network-get-interfaces",
+      "body": {
+        "data": {
+          "result": [
+            {
+              "name": "lo",
+              "ip-addresses": [
+                {
+                  "ip-address-type": "ipv4",
+                  "ip-address": "127.0.0.1"
+                }
+              ]
+            },
+            {
+              "name": "eth0",
+              "ip-addresses": [
+                {
+                  "ip-address-type": "ipv4",
+                  "ip-address": "192.0.2.31"
+                },
+                {
+                  "ip-address-type": "ipv6",
+                  "ip-address": "fe80::1"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "expect": {
+    "exit": 0,
+    "kv": {
+      "host": "pve"
+    },
+    "rows": [
+      [
+        "vm",
+        "101",
+        "running",
+        "web",
+        "pve",
+        "5.0",
+        "1073741824",
+        "2147483648",
+        "3600",
+        "prod",
+        "192.0.2.31"
+      ],
+      [
+        "ct",
+        "105",
+        "stopped",
+        "dns",
+        "pve",
+        "0.0",
+        "0",
+        "536870912",
+        "0",
+        "",
+        ""
+      ]
+    ],
+    "calls": []
+  }
+}

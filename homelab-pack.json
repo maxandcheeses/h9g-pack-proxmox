@@ -3,6 +3,7 @@
   "name": "proxmox",
   "description": "Proxmox VE: debug, guests (the guest verbs and the live view's guest keys), snapshots, backups, create a container, Docker in a container",
   "playbooks_dir": "playbooks",
+  "connections": ["ssh", "api"],
   "env": [
     "TARGET_HOST",
     "TARGET_PORT",

@@ -1,0 +1,125 @@
+{
+  "description": "over the API with --yes: the reboot call, then its task waited for",
+  "platform": "proxmox",
+  "run": [
+    "vm/101",
+    "reboot",
+    "--yes"
+  ],
+  "api": [
+    {
+      "method": "GET",
+      "path": "/api2/json/cluster/resources?type=vm",
+      "body": {
+        "data": [
+          {
+            "vmid": 101,
+            "type": "qemu",
+            "status": "running",
+            "name": "web",
+            "node": "pve",
+            "cpu": 0.05,
+            "mem": 1073741824,
+            "maxmem": 2147483648,
+            "uptime": 3600,
+            "tags": "prod"
+          },
+          {
+            "vmid": 105,
+            "type": "lxc",
+            "status": "stopped",
+            "name": "dns",
+            "node": "pve",
+            "maxmem": 536870912
+          },
+          {
+            "vmid": 9000,
+            "type": "qemu",
+            "status": "stopped",
+            "name": "tmpl",
+            "node": "pve",
+            "template": 1
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api2/json/cluster/status",
+      "body": {
+        "data": [
+          {
+            "type": "cluster",
+            "name": "lab"
+          },
+          {
+            "type": "node",
+            "name": "pve",
+            "local": 1,
+            "online": 1
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api2/json/nodes/pve/qemu/101/agent/*",
+      "body": {
+        "data": {
+          "result": [
+            {
+              "name": "lo",
+              "ip-addresses": [
+                {
+                  "ip-address-type": "ipv4",
+                  "ip-address": "127.0.0.1"
+                }
+              ]
+            },
+            {
+              "name": "eth0",
+              "ip-addresses": [
+                {
+                  "ip-address-type": "ipv4",
+                  "ip-address": "192.0.2.31"
+                },
+                {
+                  "ip-address-type": "ipv6",
+                  "ip-address": "fe80::1"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api2/json/nodes/pve/qemu/101/status/reboot",
+      "body": {
+        "data": "UPID:pve:00001234:0000ABCD:65000000:qmreboot:101:root@pam!h9g:"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api2/json/nodes/pve/tasks/*/status",
+      "body": {
+        "data": {
+          "status": "stopped",
+          "exitstatus": "OK"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "exit": 0,
+    "stdout": [
+      "VM 101 (web) is now running"
+    ],
+    "api_calls_contain": [
+      "POST /api2/json/nodes/pve/qemu/101/status/reboot",
+      "GET /api2/json/nodes/pve/tasks/UPID%3Apve%3A00001234*%21h9g%3A/status"
+    ],
+    "calls": []
+  }
+}

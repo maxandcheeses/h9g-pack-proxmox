@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# shellcheck disable=SC2034  # VMID, KIND, TOOL, NAME, STATUS and WHAT are read by the actions
+# shellcheck disable=SC2034  # VMID, KIND, TOOL, TYPE, NODE, NAME, STATUS and WHAT are read by the actions
 # What the guests playbook's actions share (docs/STANDARD.md §7.1, §15):
 # h9g's lib/ (common, h9g, edit), the connection to the Proxmox host, and on
 # a row its guest (H9G_TARGET, a VMID), which must exist. Its kind comes from
@@ -15,6 +15,36 @@ source "$LIB/edit.sh"
 # shellcheck disable=SC2034  # read by lib/edit.sh
 EDIT_PY=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pveedit.py   # this pack's edit plans
 require_cmd ssh
+
+# stop_timeout -> seconds a clean shutdown waits: --timeout, else
+# PVE_SHUTDOWN_TIMEOUT, else 180.
+stop_timeout() {
+  local t=${H9G_IN_TIMEOUT:-${PVE_SHUTDOWN_TIMEOUT:-180}}
+  case "$t" in ''|*[!0-9]*) h9g_refuse "the shutdown timeout must be a number of seconds: $t" ;; esac
+  printf '%s' "$t"
+}
+
+# Over the host's API (docs/STANDARD.md §16: H9G_VIA=api, the actions whose
+# `uses` names it): no ssh; the guest from /cluster/resources (NODE: where it runs).
+if [ "${H9G_VIA:-ssh}" = api ]; then
+  # shellcheck source=pveapi.sh
+  source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pveapi.sh"
+  SSH_DEST="the API at ${TARGET_API_URL:-?}"
+  [ "${PVE_ON:-}" != list ] || return 0
+  VMID=${H9G_TARGET:-}
+  [ -n "$VMID" ] || h9g_refuse "which guest? run it on a row (a VMID)"
+  case "$VMID" in *[!0-9]*) h9g_refuse "not a Proxmox VMID: $VMID" ;; esac
+  found=$(pve_api_guest "$VMID") || die "can't ask ${SSH_DEST} for its guests"
+  [ -n "$found" ] || h9g_refuse "no guest $VMID on ${SSH_DEST}"
+  read -r NODE KIND STATUS NAME <<<"$found"
+  NAME=${NAME//_/ }
+  if [ -n "${H9G_ROW_KIND:-}" ] && [ "$H9G_ROW_KIND" != "$KIND" ]; then
+    h9g_refuse "$VMID is a $([ "$KIND" = ct ] && echo container || echo VM), not a $([ "$H9G_ROW_KIND" = ct ] && echo container || echo VM): $KIND/$VMID"
+  fi
+  if [ "$KIND" = vm ]; then TYPE=qemu WHAT="VM $VMID${NAME:+ ($NAME)}"; else TYPE=lxc WHAT="container $VMID${NAME:+ ($NAME)}"; fi
+  state() { pve_api_guest "$VMID" | awk '{ print $3 }'; }
+  return 0
+fi
 choose_ssh_target "Proxmox host" "${PVE_HOST:-}" "${PVE_SSH_PORT:-22}" "${PVE_SSH_USER:-root}"
 
 # pve_list_script -> a remote sh script: a `host NAME` line, then a row per
@@ -82,14 +112,6 @@ if [ "$KIND" = vm ]; then WHAT="VM $VMID${NAME:+ ($NAME)}"; else WHAT="container
 # state -> running, stopped, paused... (pct/qm status).
 state() { ssh_run "$TOOL status $VMID" | awk '{ print $2 }'; }
 STATUS=$(state)
-
-# stop_timeout -> seconds a clean shutdown waits: --timeout, else
-# PVE_SHUTDOWN_TIMEOUT, else 180.
-stop_timeout() {
-  local t=${H9G_IN_TIMEOUT:-${PVE_SHUTDOWN_TIMEOUT:-180}}
-  case "$t" in ''|*[!0-9]*) h9g_refuse "the shutdown timeout must be a number of seconds: $t" ;; esac
-  printf '%s' "$t"
-}
 
 # shutdown_cmd SECONDS FORCE -> a clean shutdown (FORCE=1: then a hard stop if it times out).
 shutdown_cmd() {

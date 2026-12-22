@@ -1,0 +1,56 @@
+{
+  "description": "over the API: a forced shutdown of a running container is one call with timeout and forceStop",
+  "platform": "proxmox",
+  "run": [
+    "ct/105",
+    "shutdown",
+    "--force",
+    "--timeout",
+    "30"
+  ],
+  "api": [
+    {
+      "method": "GET",
+      "path": "/api2/json/cluster/resources?type=vm",
+      "body": {
+        "data": [
+          {
+            "vmid": 105,
+            "type": "lxc",
+            "status": "running",
+            "name": "dns",
+            "node": "pve",
+            "maxmem": 536870912
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api2/json/cluster/status",
+      "body": {
+        "data": [
+          {
+            "type": "cluster",
+            "name": "lab"
+          },
+          {
+            "type": "node",
+            "name": "pve",
+            "local": 1,
+            "online": 1
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "exit": 1,
+    "plan": [
+      "POST /api2/json/nodes/pve/lxc/105/status/shutdown {\"timeout\": 30, \"forceStop\": 1}"
+    ],
+    "no_api_calls": [
+      "POST *"
+    ]
+  }
+}

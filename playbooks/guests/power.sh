@@ -12,6 +12,37 @@ case "$verb" in
   *) [ "$STATUS" != stopped ] || h9g_refuse "can't $verb $WHAT: it is stopped (start it)" ;;
 esac
 t=$(stop_timeout)
+if [ "${H9G_VIA:-ssh}" = api ]; then              # Proxmox's API: each call starts a task, waited for
+  base="POST $PVE_API/nodes/$NODE/$TYPE/$VMID/status"
+  force=${H9G_IN_FORCE:-0}
+  calls=()
+  case "$verb" in
+    start)    desc="Start $WHAT"; calls=("$base/start") ;;
+    shutdown) desc="Shut down $WHAT (waiting up to ${t}s$([ "$force" != 1 ] || echo ', then a hard stop'))"
+              calls=("$base/shutdown {\"timeout\": $t$([ "$force" != 1 ] || echo ', "forceStop": 1')}") ;;
+    stop)     desc="Stop $WHAT now (hard stop)"; calls=("$base/stop") ;;
+    reboot)
+      if [ "$force" = 1 ]; then
+        desc="Restart $WHAT: a clean shutdown (a hard stop after ${t}s), then start"
+        calls=("$base/shutdown {\"timeout\": $t, \"forceStop\": 1}" "$base/start")
+      else
+        desc="Restart $WHAT (reboot)"; calls=("$base/reboot")
+      fi ;;
+    reset)    desc="Reset $WHAT: a hard stop, then start"; calls=("$base/stop" "$base/start") ;;
+    *) h9g_refuse "not a guest verb: $verb" ;;
+  esac
+  if h9g_planning; then
+    echo "$desc on node $NODE, over ${SSH_DEST}"
+    for c in "${calls[@]}"; do h9g_plan "$c"; done
+    exit 0
+  fi
+  step "$desc on node $NODE"
+  for c in "${calls[@]}"; do
+    PVE_TASK_WAIT=$((t + 60)) pve_api_do "$c" || die "$WHAT is still $(state)"
+  done
+  ok "$WHAT is now $(state)"
+  exit 0
+fi
 case "$verb" in
   start)    desc="Start $WHAT"; cmd="$TOOL start $VMID" ;;
   shutdown)
