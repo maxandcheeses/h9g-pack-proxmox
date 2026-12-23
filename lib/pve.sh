@@ -134,3 +134,16 @@ pve_fetch() {
 conf_ok() {
   awk '!/^(#.*|\[[^]]+\]|[a-z][a-z0-9_-]*: .*|)$/ { printf "    line %d: %s\n", NR, $0; bad = 1 } END { exit bad }' "$1"
 }
+
+# config_shown < a pct/qm config -> the same with its description written out:
+# Proxmox keeps it URL-encoded on one line (Web server%0Aowner%3A ops); each of
+# its lines here is indented under `description:`. Only for reading (describe).
+config_shown() {
+  python3 -c 'import sys, urllib.parse
+for line in sys.stdin:
+    if line.startswith("description: "):
+        text = urllib.parse.unquote(line[len("description: "):].rstrip("\n")).splitlines() or [""]
+        sys.stdout.write("description: " + text[0] + "".join("\n  " + t for t in text[1:]) + "\n")
+    else:
+        sys.stdout.write(line)'
+}

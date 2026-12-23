@@ -1,0 +1,39 @@
+{
+  "description": "d on a VM: its config with the description written out (Proxmox keeps it URL-encoded)",
+  "platform": "proxmox",
+  "playbook": "proxmox:guests",
+  "run": [
+    "--action",
+    "info",
+    "--h9g-target",
+    "101",
+    "--h9g-row",
+    "KIND=vm"
+  ],
+  "tools": {
+    "qm": [
+      {
+        "args": "config 101",
+        "stdout": "name: web\nmemory: 2048\ndescription: Web server%0Aowner%3A ops\n"
+      },
+      {
+        "args": "status 101",
+        "stdout": "status: running\n"
+      },
+      {
+        "args": "pending 101",
+        "stdout": ""
+      }
+    ]
+  },
+  "expect": {
+    "exit": 0,
+    "stdout": [
+      "description: Web server",
+      "  owner: ops"
+    ],
+    "calls_contain": [
+      "qm config 101"
+    ]
+  }
+}

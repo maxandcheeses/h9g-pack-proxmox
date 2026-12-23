@@ -40,7 +40,7 @@
     "exit": 0,
     "stdout": [
       "ok\tno backup job failed in the last two days",
-      "warn\tno backup on root@kit-host.invalid's backup storages\tct/200",
+      "warn\tno backup on any backup storage\tct/200",
       "warn\tthe newest backup is from 2026-12-01 02:00, over 7 days ago\tvm/101"
     ]
   }
