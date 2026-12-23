@@ -106,7 +106,7 @@ if [ -n "${H9G_ROW_KIND:-}" ] && [ "$H9G_ROW_KIND" != "$KIND" ]; then
   h9g_refuse "$VMID is a $([ "$KIND" = ct ] && echo container || echo VM), not a $([ "$H9G_ROW_KIND" = ct ] && echo container || echo VM): $KIND/$VMID"
 fi
 if [ "$KIND" = vm ]; then TOOL=qm; else TOOL=pct; fi
-NAME=$(ssh_run "$TOOL config $VMID" | awk -F': ' '$1 == "name" || $1 == "hostname" { print $2; exit }')
+NAME=$(ssh_run "$TOOL config $VMID" | awk -F': ' '($1 == "name" || $1 == "hostname") && !found++ { print $2 }')
 if [ "$KIND" = vm ]; then WHAT="VM $VMID${NAME:+ ($NAME)}"; else WHAT="container $VMID${NAME:+ ($NAME)}"; fi
 
 # state -> running, stopped, paused... (pct/qm status).

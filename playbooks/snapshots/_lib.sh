@@ -60,5 +60,5 @@ snap_exists() { ssh_run "$TOOL listsnapshot $VMID" | sed 's/^[ `|>-]*//' | awk -
 
 # snap_taken NAME -> when it was taken, as listsnapshot says
 snap_taken() {
-  snap_rows "$VMID" | ssh_script | awk -F'\t' -v id="$VMID@$1" '$1 == "row" && $2 == id { print $5; exit }'
+  snap_rows "$VMID" | ssh_script | awk -F'\t' -v id="$VMID@$1" '$1 == "row" && $2 == id && !found++ { print $5 }'
 }

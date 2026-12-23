@@ -63,7 +63,7 @@ the_backup() {
   [[ "$VOLID" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*:[A-Za-z0-9_./:+-]+$ ]] || h9g_refuse "not a backup volume id: $VOLID"
   backup_load
   local row
-  row=$(printf '%s\n' "$BACKUP_ROWS" | awk -F'\t' -v v="$VOLID" '$2 == v { print; exit }')
+  row=$(printf '%s\n' "$BACKUP_ROWS" | awk -F'\t' -v v="$VOLID" '$2 == v && !found++ { print }')
   [ -n "$row" ] || h9g_refuse "no backup $VOLID on ${SSH_DEST}"
   B_GUEST=$(printf '%s' "$row" | cut -f3)
   B_SIZE=$(printf '%s' "$row" | cut -f6)
