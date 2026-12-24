@@ -24,7 +24,7 @@ while IFS= read -r g; do
   [ -n "$g" ] || continue
   newest=$(printf '%s\n' "$BACKUP_ROWS" | awk -F'\t' -v g="$g" '$3 == g { print $5 }' | sort | tail -n 1)
   if [ -z "$newest" ]; then
-    old=1; h9g_check warn "no backup on ${SSH_DEST}'s backup storages" "$g"; continue
+    old=1; h9g_check warn "no backup on any backup storage" "$g"; continue
   fi
   t=$(date -d "$newest" +%s 2>/dev/null || date -j -f '%Y-%m-%d %H:%M:%S' "${newest:0:19}" +%s 2>/dev/null || echo "$now")
   if [ $(( (now - t) / 86400 )) -ge "$days" ]; then

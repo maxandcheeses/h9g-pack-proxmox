@@ -266,35 +266,41 @@
         },
         {
           "name": "cpu",
+          "label": "CPU type",
           "type": "text",
           "help": "a VM's CPU type, e.g. host"
         },
         {
           "name": "cpulimit",
+          "label": "CPU limit",
           "type": "text",
           "help": "a container's CPU limit, e.g. 1.5",
           "pattern": "^([0-9]+(\\.[0-9]+)?)?$"
         },
         {
           "name": "memory",
+          "label": "Memory (MiB)",
           "type": "text",
           "help": "MiB",
           "pattern": "^([0-9]+)?$"
         },
         {
           "name": "swap",
+          "label": "Swap (MiB)",
           "type": "text",
           "help": "a container's swap, MiB",
           "pattern": "^([0-9]+)?$"
         },
         {
           "name": "balloon",
+          "label": "Balloon (MiB)",
           "type": "text",
           "help": "a VM's minimum memory, MiB (0: off)",
           "pattern": "^([0-9]+)?$"
         },
         {
           "name": "onboot",
+          "label": "Start at boot",
           "type": "choice",
           "choices": [
             "yes",
@@ -303,6 +309,7 @@
         },
         {
           "name": "startup",
+          "label": "Startup order",
           "type": "text",
           "help": "order=N[,up=S][,down=S]"
         },
@@ -326,56 +333,66 @@
         },
         {
           "name": "boot",
+          "label": "Boot order",
           "type": "text",
           "help": "a VM's boot order, e.g. order=scsi0;net0"
         },
         {
           "name": "agent",
+          "label": "Guest agent",
           "type": "text",
           "help": "a VM's guest agent, e.g. 1"
         },
         {
           "name": "ciuser",
+          "label": "Cloud-init user",
           "type": "text",
           "help": "a VM's cloud-init user"
         },
         {
           "name": "tag",
+          "label": "Tags",
           "type": "list",
           "item": "text",
           "help": "a tag (the tags given replace them all)"
         },
         {
           "name": "net",
+          "label": "Networks",
           "type": "list",
           "item": "text",
           "help": "N:SPEC, e.g. 0:name=eth0,bridge=vmbr0,ip=dhcp"
         },
         {
           "name": "mp",
+          "label": "Mount points",
           "type": "list",
           "item": "text",
           "help": "a container's mount point N:SPEC (removing one needs --drop)"
         },
         {
           "name": "ipconfig",
+          "label": "Cloud-init IPs",
           "type": "list",
           "item": "text",
           "help": "a VM's cloud-init N:SPEC"
         },
         {
           "name": "resize",
+          "label": "Grow disks",
           "type": "list",
           "item": "text",
           "help": "DISK=SIZE, e.g. rootfs=20G or scsi0=40G (disks only grow)"
         },
         {
           "name": "then-restart",
+          "label": "Restart if changes are pending",
           "type": "bool",
           "help": "shut it down and start it when Proxmox keeps changes pending"
         },
         {
           "name": "drop",
+          "label": "Allow removing mount points",
           "type": "bool",
           "help": "allow removing a mount point"
         },

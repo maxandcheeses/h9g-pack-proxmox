@@ -106,7 +106,7 @@ if [ -n "${H9G_ROW_KIND:-}" ] && [ "$H9G_ROW_KIND" != "$KIND" ]; then
   h9g_refuse "$VMID is a $([ "$KIND" = ct ] && echo container || echo VM), not a $([ "$H9G_ROW_KIND" = ct ] && echo container || echo VM): $KIND/$VMID"
 fi
 if [ "$KIND" = vm ]; then TOOL=qm; else TOOL=pct; fi
-NAME=$(ssh_run "$TOOL config $VMID" | awk -F': ' '$1 == "name" || $1 == "hostname" { print $2; exit }')
+NAME=$(ssh_run "$TOOL config $VMID" | awk -F': ' '($1 == "name" || $1 == "hostname") && !found++ { print $2 }')
 if [ "$KIND" = vm ]; then WHAT="VM $VMID${NAME:+ ($NAME)}"; else WHAT="container $VMID${NAME:+ ($NAME)}"; fi
 
 # state -> running, stopped, paused... (pct/qm status).
@@ -133,4 +133,17 @@ pve_fetch() {
 # conf_ok FILE -> 0 when every line is a comment, `key: value`, a [section] or empty.
 conf_ok() {
   awk '!/^(#.*|\[[^]]+\]|[a-z][a-z0-9_-]*: .*|)$/ { printf "    line %d: %s\n", NR, $0; bad = 1 } END { exit bad }' "$1"
+}
+
+# config_shown < a pct/qm config -> the same with its description written out:
+# Proxmox keeps it URL-encoded on one line (Web server%0Aowner%3A ops); each of
+# its lines here is indented under `description:`. Only for reading (describe).
+config_shown() {
+  python3 -c 'import sys, urllib.parse
+for line in sys.stdin:
+    if line.startswith("description: "):
+        text = urllib.parse.unquote(line[len("description: "):].rstrip("\n")).splitlines() or [""]
+        sys.stdout.write("description: " + text[0] + "".join("\n  " + t for t in text[1:]) + "\n")
+    else:
+        sys.stdout.write(line)'
 }

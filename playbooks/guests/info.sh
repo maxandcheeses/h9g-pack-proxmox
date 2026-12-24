@@ -6,6 +6,6 @@ set -euo pipefail
 source "$(dirname "$0")/../../lib/pve.sh"
 echo "$WHAT on ${SSH_DEST} is $STATUS"
 step "Config"
-ssh_run "$TOOL config $VMID"
+ssh_run "$TOOL config $VMID" | config_shown
 step "Pending changes (applied when it restarts)"
 ssh_run "$TOOL pending $VMID 2>/dev/null | grep -E '^(new|del)' || echo '(none)'"
